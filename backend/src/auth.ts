@@ -13,6 +13,11 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+// Serialize every refresh/logout/replay operation for one family across API processes.
+async function lockFamily(tx: Prisma.TransactionClient, familyId: string) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${familyId}, 0))::text`;
+}
+
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 export const safeUser = (user: User) => ({
@@ -73,15 +78,21 @@ export async function login(email: string, password: string) {
     user?.passwordHash ?? (await dummyHash),
     password,
   );
-  if (!user || !valid) throw new ApiError(401, 'Invalid email or password');
+  if (!user || !valid) {
+    await db.auditEvent.create({
+      data: { action: 'LOGIN_FAILED', ...(user ? { userId: user.id } : {}) },
+    });
+    throw new ApiError(401, 'Invalid email or password');
+  }
   const raw = randomBytes(48).toString('base64url');
+  const expiresAt = new Date(Date.now() + 7 * 86400_000);
   await db.$transaction(async (tx) => {
     await tx.refreshSession.create({
       data: {
         userId: user.id,
         familyId: randomUUID(),
         tokenHash: hashToken(raw),
-        expiresAt: new Date(Date.now() + 7 * 86400_000),
+        expiresAt,
       },
     });
     await tx.auditEvent.create({ data: { userId: user.id, action: 'LOGIN' } });
@@ -90,6 +101,7 @@ export async function login(email: string, password: string) {
     user: safeUser(user),
     accessToken: signAccess(user.id),
     refreshToken: raw,
+    expiresAt,
   };
 }
 export async function refresh(raw: string) {
@@ -99,7 +111,9 @@ export async function refresh(raw: string) {
       where: { tokenHash: hashToken(raw) },
     });
     if (!old) return null;
-    // Atomic claim permits only one refresh to consume this token.
+    await lockFamily(tx, old.familyId);
+    // The following READ COMMITTED statement sees replacements committed before this lock.
+    // Logout/replay revocation therefore cannot miss an in-flight replacement.
     const claimed = await tx.refreshSession.updateMany({
       where: { id: old.id, revokedAt: null, expiresAt: { gt: new Date() } },
       data: { revokedAt: new Date() },
@@ -125,10 +139,14 @@ export async function refresh(raw: string) {
     await tx.auditEvent.create({
       data: { userId: old.userId, action: 'REFRESH' },
     });
-    return old.userId;
+    return { userId: old.userId, expiresAt: old.expiresAt };
   });
   if (!result) throw new ApiError(401, 'Session expired; please log in');
-  return { accessToken: signAccess(result), refreshToken: nextRaw };
+  return {
+    accessToken: signAccess(result.userId),
+    refreshToken: nextRaw,
+    expiresAt: result.expiresAt,
+  };
 }
 export async function logout(raw: string | undefined) {
   if (!raw) return;
@@ -137,6 +155,7 @@ export async function logout(raw: string | undefined) {
       where: { tokenHash: hashToken(raw) },
     });
     if (!session) return;
+    await lockFamily(tx, session.familyId);
     await tx.refreshSession.updateMany({
       where: { familyId: session.familyId, revokedAt: null },
       data: { revokedAt: new Date() },

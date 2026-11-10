@@ -16,6 +16,7 @@ services:
     build: ./backend
     environment:
       NODE_ENV: development
+      HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgresql://arrowstack:${POSTGRES_PASSWORD}@database:5432/arrowstack
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in root .env}

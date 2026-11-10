@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
@@ -258,6 +258,61 @@ describe('authentication with real PostgreSQL', () => {
         .status,
     ).toBe(400);
   });
+  it('preserves refresh cookies on a transient database failure and recovers', async () => {
+    const signedIn = await post('login').send({ email, password });
+    const spy = vi
+      .spyOn(db, '$transaction')
+      .mockRejectedValueOnce(new Error('private-database-detail'));
+    try {
+      const failed = await post('refresh').set('Cookie', cookie(signedIn));
+      expect(failed.status).toBe(500);
+      expect(failed.headers['set-cookie']).toBeUndefined();
+      expect(JSON.stringify(failed.body)).not.toContain(
+        'private-database-detail',
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await post('refresh').set('Cookie', cookie(signedIn))).status).toBe(
+      200,
+    );
+  });
+  it('deletes user sessions but preserves anonymized audit history', async () => {
+    const disposable = await db.user.create({
+      data: {
+        email: 'deletion@example.test',
+        name: 'Deletion test',
+        passwordHash: 'not-a-login-account',
+      },
+    });
+    const event = await db.auditEvent.create({
+      data: { userId: disposable.id, action: 'DELETION_TEST' },
+    });
+    await db.refreshSession.create({
+      data: {
+        userId: disposable.id,
+        familyId: '00000000-0000-0000-0000-000000000001',
+        tokenHash: 'deletion-test-token',
+        expiresAt: new Date(Date.now() + 1000),
+      },
+    });
+    await db.user.delete({ where: { id: disposable.id } });
+    expect(
+      await db.refreshSession.count({ where: { userId: disposable.id } }),
+    ).toBe(0);
+    expect(
+      (await db.auditEvent.findUniqueOrThrow({ where: { id: event.id } }))
+        .userId,
+    ).toBeNull();
+  });
+  it('records failed login and denied administrator access without credentials', async () => {
+    expect(
+      await db.auditEvent.count({ where: { action: 'LOGIN_FAILED' } }),
+    ).toBeGreaterThan(0);
+    expect(
+      await db.auditEvent.count({ where: { action: 'ADMIN_ACCESS_DENIED' } }),
+    ).toBeGreaterThan(0);
+  });
   it('limits authentication attempts', async () => {
     let status = 0;
     for (let i = 0; i < 65; i++) {
@@ -265,5 +320,6 @@ describe('authentication with real PostgreSQL', () => {
       if (status === 429) break;
     }
     expect(status).toBe(429);
+    expect((await post('logout')).status).toBe(204);
   });
 });

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Arrowstack authentication backend - incremental learning project",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
     "build": "tsc",
     "start": "node dist/server.js",
     "dev": "tsc --watch",

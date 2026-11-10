@@ -25,13 +25,8 @@ app.use(helmet());
 app.get('/api/openapi.json', (_req, res) => {
   res.json(openapi);
 });
-// Swagger's inline bootstrap requires a separate CSP; API responses retain Helmet defaults.
-app.use(
-  '/api/docs',
-  helmet({ contentSecurityPolicy: false }),
-  swaggerUi.serve,
-  swaggerUi.setup(openapi),
-);
+// Swagger uses same-origin external scripts and retains Helmet's CSP.
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 app.use(cookieParser());
@@ -46,7 +41,7 @@ app.use('/api/v1/auth', (req, _res, next) => {
   next();
 });
 app.use(
-  '/api/v1/auth',
+  ['/api/v1/auth/login', '/api/v1/auth/register'],
   rateLimit({
     windowMs: 15 * 60_000,
     limit: 60,
@@ -73,8 +68,8 @@ const cookie = {
   sameSite: 'strict' as const,
   path: '/api/v1/auth',
 };
-const setRefresh = (res: express.Response, value: string) =>
-  res.cookie('refresh', value, { ...cookie, maxAge: 7 * 86400_000 });
+const setRefresh = (res: express.Response, value: string, expiresAt: Date) =>
+  res.cookie('refresh', value, { ...cookie, expires: expiresAt });
 const requireUser: RequestHandler = async (req, res, next) => {
   const authorization = req.get('authorization');
   if (!authorization?.startsWith('Bearer '))
@@ -105,7 +100,7 @@ app.post('/api/v1/auth/register', async (req, res) => {
 app.post('/api/v1/auth/login', async (req, res) => {
   const input = credentials.parse(req.body);
   const result = await login(input.email, input.password);
-  setRefresh(res, result.refreshToken);
+  setRefresh(res, result.refreshToken, result.expiresAt);
   res.json({ data: { user: result.user, accessToken: result.accessToken } });
 });
 app.post('/api/v1/auth/refresh', async (req, res) => {
@@ -113,10 +108,12 @@ app.post('/api/v1/auth/refresh', async (req, res) => {
     if (typeof req.cookies.refresh !== 'string')
       throw new ApiError(401, 'Session expired; please log in');
     const result = await refresh(req.cookies.refresh);
-    setRefresh(res, result.refreshToken);
+    setRefresh(res, result.refreshToken, result.expiresAt);
     res.json({ data: { accessToken: result.accessToken } });
   } catch (error) {
-    res.clearCookie('refresh', cookie);
+    // Do not destroy a valid session during a transient database outage.
+    if (error instanceof ApiError && error.status === 401)
+      res.clearCookie('refresh', cookie);
     throw error;
   }
 });
@@ -131,8 +128,12 @@ app.get('/api/v1/users/me', requireUser, (_req, res) => {
   res.json({ data: { user: safeUser(res.locals.user) } });
 });
 app.get('/api/v1/admin/users', requireUser, async (req, res) => {
-  if (res.locals.user.role !== 'ADMIN')
+  if (res.locals.user.role !== 'ADMIN') {
+    await db.auditEvent.create({
+      data: { userId: res.locals.user.id, action: 'ADMIN_ACCESS_DENIED' },
+    });
     throw new ApiError(403, 'Administrator access required');
+  }
   const page = z.coerce
     .number()
     .int()
@@ -144,7 +145,7 @@ app.get('/api/v1/admin/users', requireUser, async (req, res) => {
     db.user.findMany({
       skip: (page - 1) * 20,
       take: 20,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     }),
     db.user.count(),
   ]);
@@ -172,6 +173,15 @@ const errors: ErrorRequestHandler = (error, _req, res, _next) => {
         : error?.type === 'entity.too.large'
           ? 413
           : 500;
+  if (status >= 500)
+    console.error(
+      JSON.stringify({
+        event: 'REQUEST_FAILED',
+        method: _req.method,
+        path: _req.path,
+        status,
+      }),
+    );
   res.status(status).json({
     error: {
       message:
