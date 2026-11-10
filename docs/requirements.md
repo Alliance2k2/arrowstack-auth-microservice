@@ -1,27 +1,19 @@
-# Requirements and acceptance checklist
+# Requirements and evidence
 
-## Assignment and scope
-Active dashboard Task 1: Role-Based User Authentication & JWT Microservice.
-Task 2: Full Stack Task Management System with Database, deferred to a separate repository.
-Submission: at least two project repositories and two LinkedIn demo posts.
+Active dashboard scope: Task 1 authentication/JWT service. The handbook supplies shared engineering standards; the owner's master prompt supplies detailed implementation scope. Task 2 remains separate.
 
-Primary users: ordinary users and administrators. Success means users can authenticate and access only permitted data, with reproducible setup and demonstrated security checks.
+| Requirement                                               | Evidence/status                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| Registration, default USER, validation, normalization     | Verified API/browser tests                                          |
+| Argon2id login and safe profile                           | Verified hash, credential, and profile tests                        |
+| Expiring JWT and server-side ADMIN                        | Verified invalid/expired/audience and role tests                    |
+| Rotation/replay/absolute expiry/logout                    | Verified, including both refresh/logout lock orderings              |
+| Relational schema, migration, constraints, audit          | Verified empty test migration, FK/unique/deletion/action checks     |
+| Origin checks, safe errors, limits, configuration         | Verified positive/failure tests                                     |
+| React integration, expiry/outages, responsive keyboard UI | Seven browser tests, including four viewport widths                 |
+| API documentation                                         | Implemented response schemas, cookies, pagination; Swagger verified |
+| Docker/Compose                                            | Implemented but unverified: runtime unavailable                     |
+| CI workflow                                               | Implemented; hosted execution unverified                            |
+| Demo and submission handoff                               | Drafted; owner recording/explanation/reviewer access pending        |
 
-The following is the agreed master-prompt implementation scope, not a quotation of dashboard acceptance criteria.
-
-- [x] Register with validated input; public registration always creates USER.
-- [x] Log in with Argon2id password verification and generic authentication failures.
-- [x] Retrieve the authenticated profile.
-- [x] Issue expiring JWT access tokens; reject invalid or expired tokens.
-- [x] Rotate refresh tokens and detect replay; revoke affected sessions.
-- [x] Log out and invalidate refresh sessions.
-- [x] Enforce ADMIN permissions on the server; document development admin provisioning.
-- [x] Persist users, refresh sessions, and safe audit events in PostgreSQL with migrations and constraints.
-- [x] Add validation, rate limiting, CORS, safe errors, security headers, and environment validation.
-- [x] Integrate a responsive accessible React demonstration with the real API.
-- [x] Test successful and unsuccessful flows, authorization, token lifecycle, and database constraints.
-- [x] Supply OpenAPI documentation, Docker setup, reproducible instructions, evidence, and demo.
-
-Out of scope: Task 2 implementation, payments, public deployment, and real production user data.
-
-Implementation boxes describe delivered code/configuration, not production readiness. See testing.md for unexecuted checks and submission-checklist.md before handoff.
+Password recovery, email verification, MFA, account editing and Task 2 are not implemented or claimed required/completed. Production deployment, reviewer access and posts need owner action. See testing.md and submission-checklist.md; code existence alone is not evidence of completion.

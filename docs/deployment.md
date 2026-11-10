@@ -1,16 +1,47 @@
-# Local operations and production preparation
+# Operation and deployment preparation
+
+## Native roles
+
+In a private PostgreSQL administrator session, replace placeholders and create a database-owning migrator and restricted runtime role:
+
+```sql
+CREATE ROLE arrowstack_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'REPLACE_PRIVATELY';
+CREATE ROLE arrowstack_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'REPLACE_WITH_DIFFERENT_VALUE';
+CREATE DATABASE arrowstack OWNER arrowstack_owner;
+```
+
+Configure SCRAM authentication in pg_hba.conf, not trust. Apply migrations as the owner, then, connected to arrowstack, grant:
+
+```sql
+GRANT CONNECT ON DATABASE arrowstack TO arrowstack_runtime;
+GRANT USAGE ON SCHEMA public TO arrowstack_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "User", "RefreshSession", "AuditEvent" TO arrowstack_runtime;
+```
+
+Do not grant superuser, schema CREATE, or migration-table access to runtime. Future tables need deliberate grants. Use percent-encoded passwords in URLs.
 
 ## Environment
-Backend .env.example documents NODE_ENV, PORT, DATABASE_URL, JWT_SECRET, and WEB_ORIGIN. JWT_SECRET must have at least 48 characters; use random bytes rather than a sentence. Use separate secrets and databases per environment. PostgreSQL credentials with special characters must be URL-encoded.
 
-Run npm ci, npm run db:generate, npm run db:migrate, npm run build, npm start from backend. Apply migrations deliberately; do not use schema reset on existing data. prisma migrate dev is only for authoring new development migrations.
+backend/.env contains runtime DATABASE_URL, random JWT_SECRET, NODE_ENV, HOST, PORT, WEB_ORIGIN. backend/.env.migration contains MIGRATION_DATABASE_URL, loaded explicitly for CLI only. Both are ignored; neither belongs in the browser or Git. See README for startup/install commands. Remove DOTENV_CONFIG_PATH after migration before starting the API. Never reset an existing database.
 
-## Local Docker
-Root compose.yaml builds both applications and starts PostgreSQL 18 with a persistent volume. Only the frontend port is published, on loopback. Backend runs migration deploy, then starts; frontend waits for database readiness. Root .env holds random hex POSTGRES_PASSWORD and JWT_SECRET. Use docker compose up --build, docker compose logs, and docker compose down. Do not add -v unless intentionally deleting the database volume.
+The owner's existing .local-postgres cluster is on loopback port 55439. In root, PostgreSQL 18 pg_ctl.exe with -D .local-postgres status/start/stop manages it. Final QA preserved data, enabled SCRAM, and restricted runtime. Ignored .pre-qa backups and .local-postgres/qa-admin.json are private local recovery material, not submission files. Fresh clones need their own PostgreSQL setup.
 
-Docker is unavailable in this development environment; container builds and Compose execution must be verified on a Docker-enabled host before submission. A passing native build is not container evidence.
+HOST defaults to loopback. Production requires HTTPS WEB_ORIGIN and a password-bearing database URL; production enables Secure cookies. Validate server authentication/proxy/network rules too. /health is liveness; /ready returns 503 on SQL failure. SIGINT/SIGTERM closes listener/Prisma with a ten-second bound.
 
-## Production preparation
-Compose is configured for local HTTP development. For production, provide HTTPS via a configured reverse proxy, set NODE_ENV=production and the HTTPS WEB_ORIGIN, replace development database credentials, restrict networking, use a dedicated migration job, back up/restore the database, and configure monitoring and shared rate limits for multiple instances. Use same-site routing for the frontend/API so Strict refresh cookies work. No public deployment has been authorized or performed.
+## Docker - unverified here
 
-Server startup waits for PostgreSQL. SIGINT/SIGTERM stops accepting connections and disconnects Prisma, with a 10-second shutdown bound. /health is liveness; /ready checks a database query. Keep detailed operational diagnostics outside public API responses and never log credentials.
+Docker is unavailable. On a Docker-enabled host:
+
+1. Copy root .env.example to .env; set different random hex POSTGRES_PASSWORD, APP_DB_PASSWORD and JWT_SECRET.
+2. Run `docker compose config --quiet` without printing resolved secrets.
+3. Run `docker compose build --no-cache` and `docker compose up -d`.
+4. Inspect `docker compose ps` and redacted `docker compose logs migration backend frontend`.
+5. Require database healthy, migration exit 0, backend healthy, and frontend http://127.0.0.1:8080 reachable.
+6. Exercise registration/login/profile, USER denial, renewal, admin listing, logout and errors through the proxy.
+7. Run `docker compose down` and verify shutdown. Do not use -v unless intentionally deleting all database data.
+
+A new volume bootstrap creates a restricted role. A separate migration job applies SQL and grants application-table access; runtime image omits dev tools and migration credentials. Existing volumes do not rerun bootstrap: manually provision compatible roles/grants; never delete data to fix credentials. Changing .env does not rotate existing database passwords.
+
+Only frontend port 8080 is published on loopback; Compose is local HTTP/development only. Production still needs HTTPS termination, production environment, controlled migration, network restrictions, reviewed images, shared limits/trusted proxy settings, monitoring, backups and tested restores. No production infrastructure or public deployment was created.
+
+For a container-only administrator demo, privately set host ADMIN_EMAIL and ADMIN_PASSWORD, then run `docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD backend npm run admin:create`. Do not place password values in the command or recording. Remove the host variables afterward. This command is part of the unexecuted Docker validation procedure.

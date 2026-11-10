@@ -2,35 +2,17 @@
 
 ```mermaid
 flowchart LR
-    UI[React browser UI] -->|HTTP JSON via same-origin proxy| API[Express API]
-    API --> Guard[Validation / origin / authentication checks]
-    Guard --> Auth[Authentication service]
-    Auth --> Prisma[Prisma + PostgreSQL adapter]
+    UI[React + memory JWT] --> Proxy[Vite / Nginx same-origin proxy]
+    Proxy --> API[Express validation and authorization]
+    API --> Auth[Authentication + family transaction lock]
+    Auth --> Prisma[Prisma PostgreSQL adapter]
     Prisma --> DB[(PostgreSQL)]
 ```
 
-The backend is one independently runnable service. No extra distributed services are needed for this scope. React is a supporting client, not the source of authorization decisions.
+One API service and a supporting interface. app.ts owns HTTP boundaries; auth.ts owns credential/session rules; config.ts validates environment; db.ts connects Prisma; server.ts starts/stops; provision-admin.ts is development-only. Frontend api.ts owns credentialed requests and refresh; main.tsx owns forms/account views. The backend, not hidden browser links, enforces permissions.
 
-## Actual files
-- backend/src/config.ts: validates environment at startup.
-- backend/src/db.ts: creates Prisma with the PostgreSQL driver adapter.
-- backend/src/auth.ts: password verification, JWTs, registration, and refresh-session transactions.
-- backend/src/app.ts: middleware, HTTP contracts, authorization, and errors.
-- backend/src/server.ts: database startup, listener, and graceful shutdown.
-- backend/src/provision-admin.ts: development-only account provisioning.
-- frontend/src/api.ts: memory-only access token, credentialed fetch, single-flight refresh.
-- frontend/src/main.tsx: registration, login, overview, profile, administration, and logout.
+Login: trusted origin/header -> login limiter -> Zod -> normalized email lookup -> Argon2id -> transaction persists hashed refresh token/audit -> safe JWT/user JSON and HttpOnly cookie. Protected routes verify JWT and reload the current database role.
 
-Keep this small structure until a feature needs extraction. Folders from the initial conceptual design were removed rather than retained empty.
+Refresh, logout and replay revocation take the same PostgreSQL transaction advisory lock derived from familyId. Following READ COMMITTED statements see preceding committed replacements. This closes the reproduced logout race without migrating existing data. Future family mutations must use the same lock; in-process mutexes do not coordinate multiple servers. Hash collisions only serialize unrelated families.
 
-## Login data flow
-1. Browser submits credentials with a trusted Origin and custom request header.
-2. Express checks origin, rate limit, JSON size, and Zod validation.
-3. Auth service finds the normalized email and verifies Argon2id hash (dummy verification for unknown accounts).
-4. A database transaction creates a hashed refresh session and audit record.
-5. API sends a 10-minute JWT in JSON and a refresh credential in an HttpOnly cookie.
-6. React keeps the JWT only in memory and sends it as Bearer authorization.
-7. Protected API routes verify signature/claims and load the current database role.
-
-## Refresh
-An atomic conditional update consumes each refresh token once. The same transaction creates its replacement. Reusing a consumed token revokes its family and commits that revocation before responding 401. Concurrent refresh attempts cause a conservative family logout. Families have an absolute seven-day lifetime from login.
+Browser access tokens remain in memory. A Promise coordinates one tab; Web Locks coordinate tabs where supported. Unrecoverable 401 clears account state; temporary failures remain retryable. A generation counter ignores late post-logout refresh responses. Pages use local state rather than URL routing. Runtime response-schema validation remains future work.

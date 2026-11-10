@@ -1,11 +1,23 @@
-# Learn through the implemented project
+# Learning guide
 
-Read in order, then run and explain the corresponding flow:
-1. lessons/01-architecture.md - initial design (historical folder scaffold).
-2. lessons/02-javascript-node.md - language concepts (historical sample files removed).
-3. lessons/03-first-backend.md - first endpoint checkpoint; setup has since expanded, so use README for current commands.
-4. lessons/04-authentication-walkthrough.md - database, authentication, authorization, refresh, UI, and tests.
+Use README for current runnable commands. Older lessons are historical explanations, not current setup instructions. Follow a request from browser to middleware, auth rule, SQL and response, then run a relevant check.
 
-Python bridge: JavaScript objects resemble dictionaries, async/await represents asynchronous operations, TypeScript adds compile-time checks, Express handlers resemble request-processing functions, Prisma queries map operations to SQL tables, and React state controls rendered UI.
+1. lessons/01-architecture.md: browser/API/database boundaries.
+2. lessons/02-javascript-node.md: objects, functions, imports and async compared with Python.
+3. lessons/03-first-backend.md: Express app vs listener, compilation and HTTP.
+4. lessons/04-authentication-walkthrough.md: schema, hashing, JWTs, roles, sessions and UI.
+5. lessons/05-final-hardening.md: concurrency fix, least privilege, error recovery and evidence.
 
-Do not try to memorize all files. Follow one request from browser to handler to service to database, then trace its response. Change one thing and re-run the relevant check. Use disposable accounts and never put passwords or tokens in notes.
+## Backend milestone
+
+Files: auth.ts/app.ts/config.ts/server.ts and backend/tests. The old atomic token update did not serialize family revocation. A PostgreSQL transaction lock now coordinates refresh/logout/replay across processes. Imagine Python's `with lock:` protecting shared state, but the database holds the lock for every server. Run the dedicated-database suite and explain both operation orderings. Study transactions, READ COMMITTED snapshots, atomicity vs isolation, and 401 vs 403 vs 503.
+
+## Frontend milestone
+
+Files: api.ts/main.tsx and frontend/tests. A Promise coordinates one tab; Web Locks coordinate cookies shared by tabs. Expiry clears account state; outages remain retryable; a generation check ignores late post-logout results. Run the browser harness and inspect status without copying tokens. Study Promise lifetime, effect cleanup, browser cookies, and HTTP error models. TypeScript describes an expected response but does not validate arbitrary network JSON.
+
+## Operations milestone
+
+Runtime has table access, not schema/superuser privileges. Migration secrets are loaded only by CLI; test databases are separate and disposable. scripts/verify-browser.mjs and CI describe reproducible checks. Docker config still needs runtime evidence. Study environment inheritance, lockfiles, Git ignores and least privilege.
+
+Exercise: demonstrate one success, one failure and one concurrency test without reading an answer. Explain why logout does not instantly revoke a ten-minute JWT, why builds are not security tests, and which checks remain unverified. Record only actual outcomes, without secrets.

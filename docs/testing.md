@@ -1,30 +1,43 @@
-# Verification record - 2026-11-09
+# Final verification - 2026-11-10
 
-## Environment
-Windows, Node.js 24.20.0, npm 11.19.0, PostgreSQL 18, headless Microsoft Edge. A new local-only PostgreSQL cluster on port 55439 and dedicated arrowstack_test database were created for verification. No existing database was used. The cluster and caches are ignored by Git.
+Code snapshot: 09434ce; reviewed baseline a05c4b1. Windows, Node 24.20.0, npm 11.19.0, PostgreSQL 18 and headless Microsoft Edge. All destructive tests used the separate password-authenticated arrowstack_final_qa_test database. Development data was not reset.
 
-## Completed checks
-- Initial migration generated from the schema and applied successfully to an empty PostgreSQL database.
-- Backend TypeScript check and compilation passed.
-- Backend ESLint and Prettier formatting checks passed.
-- 17 Vitest/Supertest integration tests passed with real PostgreSQL; no skipped tests.
-- Frontend TypeScript and Vite production build passed.
-- 2 Playwright browser tests passed: USER registration/login/reload/profile/logout, and development-admin provisioning/login/user listing/logout.
-- Mobile login inspected at 390px width; no horizontal overflow.
+| Check                                                        | Actual result                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Initial committed migration on empty QA database             | Passed                                                        |
+| Backend typecheck (source, tests and configuration)          | Passed                                                        |
+| Backend lint / format verification / production build        | Passed                                                        |
+| Backend Vitest/Supertest                                     | 27 passed, 0 failed, 0 skipped; three files                   |
+| Frontend typecheck/build (includes tests/config)             | Passed                                                        |
+| Playwright                                                   | 7 passed, 0 failed; baseline two preserved and five added     |
+| Clean tracked-source export, no runtime secrets/node_modules | npm ci and both builds passed; backend lint/typechecks passed |
+| Clean-install backend regression suite                       | 27 passed, 0 failed, 0 skipped; 11.87s                        |
+| Clean-install browser suite                                  | Seven passed, zero failed; 15.9s                              |
+| Compose and workflow YAML                                    | Parsed successfully; not runtime/hosted validation            |
+| Backend full dependency audit                                | Four moderate development-tool entries; exit 1                |
+| Backend runtime-only audit                                   | Zero findings; exit 0                                         |
+| Frontend audit                                               | Zero findings; exit 0                                         |
+| Docker                                                       | Blocked: no Docker/Podman runtime                             |
+| Hosted CI, HTTPS/proxy deployment, backup/restore            | Unexecuted                                                    |
 
-Database tests verify malformed registration, role injection, normalized email, Argon2id storage, audit event creation, duplicates/unique constraints, wrong/unknown login credentials, refresh hash storage and cookie attributes, safe profile, USER denial, current ADMIN access, invalid pagination, missing/invalid/expired/wrong-audience JWTs, rotation and replay-family revocation, expired/unknown/missing refresh credentials, concurrent rotation, logout, session foreign keys, malformed JSON, unknown routes, and rate limiting.
+Backend suite: 21 HTTP/integrity/audit cases, two deterministic concurrent-family cases, four configuration cases. Coverage includes registration/role injection/normalization/duplicates/hash storage, safe login/profile, current ADMIN checks, invalid/expired/wrong-audience JWTs, cookie/hash storage, rotation/replay/expiry, simultaneous refresh, both refresh/logout orderings, ordinary logout, foreign keys and deletion, invalid JSON/404, rate limits that do not block logout, failed-login/denial audit actions, safe database outage and 503 readiness, secret/origin/production-database guards.
 
-Earlier fixes: Vitest 5 no longer exposes describe.sequential; use its default sequential suite. The first frontend compile needed vite/client CSS declarations. Vite/process workers required execution outside the restrictive process sandbox. Prisma 6 tooling audit findings prompted the move to aligned Prisma 7.10.1 packages and PostgreSQL driver adapter. TypeScript 6 was selected for compatibility with typescript-eslint's peer range.
+Browser suite: original registration/login/reload/profile/logout and admin provisioning/listing; unrecoverable expiry clears UI; network outage/recovery; transient renewal preserves cookie; keyboard order/active navigation/44px targets at 320, 390, 768 and 1440px; two-tab cookie restoration. Browser routes simulate outages/401 for those failure tests; backend outage tests separately exercise safe server behavior. No full accessibility or penetration-test claim is made.
 
-## Dependency audit
-Prisma-related high findings were resolved. The backend still reports four moderate findings through ESLint 10's minimatch 10 dependency (development tooling). No high/critical findings were reported in the latest audit. The typescript-eslint subtree uses a patched minimatch override, validated by lint. Do not run lint on attacker-controlled repository paths. Recheck upstream patches before submission. Frontend installation reported zero findings; rerun npm audit when preparing submission.
+## Commands
 
-## Unexecuted checks and limits
-- Docker image builds and Compose execution: Docker is not installed.
-- Public HTTPS deployment, production proxy behavior, backups/restore, and multi-instance rate limiting: not executed.
-- Independent penetration test and full accessibility audit: not executed.
-- Browser tests cover primary user/admin flows, not every browser/device or all failure combinations.
+Follow README. Set NODE_ENV=test and TEST_DATABASE_URL to a dedicated local database ending in _test; run db:migrate and npm test from backend. Tests refuse other targets and delete test rows. Build backend/frontend, then run node scripts/verify-browser.mjs from root. Set PLAYWRIGHT_CHANNEL=msedge on Windows, or install Chromium. The runner starts/stops separate API/frontend ports 3001/5174 and creates no .env. It uses an explicit temporary Playwright config and shared test database; browser accounts stay only in that disposable database.
 
-Run commands and database cleanup safeguards are in README. Runtime test databases must be local and end in _test; tests delete their contents. Browser tests create disposable user/admin accounts and require TEST_DATABASE_URL to match the API database. No test credentials should be committed.
+The clean source was exported from Git commit 09434ce into ignored .qa-clean, installed from lockfiles and tested without ignored runtime configuration. This verifies fresh source installation, not a public clone/account permission test. Backend runtime dependencies were regenerated explicitly with db:generate before build.
 
-All verification servers and the isolated PostgreSQL cluster were stopped after checks. The project has no prefilled runtime .env or published demo accounts; follow README to configure your own local development environment. Offline npm output is not treated as a fresh advisory audit.
+## Problems encountered and corrected
+
+The added outage test initially intercepted a root Prisma delegate while refresh uses a transaction client: one expected-500 assertion failed. It now intercepts the transaction boundary and verifies recovery. Including frontend test/config files exposed missing Node types; they were added explicitly. Windows harness imports initially used raw C: paths; conversion to file URLs fixed them. Vite workers require unsandboxed process execution here (EPERM in the restricted process sandbox). These failures are resolved; final passing counts above do not erase their history. NO_COLOR/FORCE_COLOR warnings are cosmetic.
+
+## Limitations
+
+CI configuration exists, but no remote run is possible without the explicitly forbidden push. Docker has not been built/run. No load, TLS deployment, recovery drill, full browser matrix, measured coverage target, independent penetration test or comprehensive accessibility audit was performed. The moderate advisories are not suppressed: full audit remains nonzero, while runtime audit is clean. See final-engineering-review.md and deployment.md.
+
+Native restricted-role smoke also passed readiness, registration/login/profile, USER denial, logout and rejected renewal. Its disposable account was removed and the original development user count remained one. Negative privilege checks confirmed no superuser, schema CREATE or migration-table UPDATE, and passwordless runtime access was rejected. Migration credentials were absent from the runtime environment.
+
+QA cleanup: the disposable final-QA database and ignored clean-source copy were removed after verification. Development API/frontend and the password-protected local cluster were preserved for normal use.

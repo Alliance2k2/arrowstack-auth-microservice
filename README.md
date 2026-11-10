@@ -1,30 +1,38 @@
-# Arrowstack Identity - Authentication & JWT Service
+# Arrowstack Identity
 
-Task 1 of the Arrowstack internship. A TypeScript/Express API backed by PostgreSQL, with a React demonstration interface. Task 2 is a separate future repository.
+Task 1: Role-Based User Authentication & JWT Microservice. TypeScript/Express, PostgreSQL/Prisma, and a React demonstration. Task 2 is outside this repository.
 
-## Features
-Registration, Argon2id password verification, short-lived JWT access tokens, current-user profile, server-side USER/ADMIN permissions, paginated administrator listing, rotating refresh cookies, family revocation on replay/logout, audit records, validation, origin checks, rate limits, and safe errors.
+Implemented: validated USER registration, Argon2id passwords, JWT/profile, current-role ADMIN listing, absolute-expiry refresh families, rotation/replay detection, serialized logout/revocation, safe audit records, browser origin checks, and responsive UI. Read [test evidence](docs/testing.md), [engineering review](docs/final-engineering-review.md), and [submission checklist](docs/submission-checklist.md) for limits.
 
-## Local setup
-Prerequisites: Node.js 24, npm, and PostgreSQL (verified locally with PostgreSQL 18). Create an empty development database using your PostgreSQL administration tools. No accounts or passwords are supplied by this repository.
+## Native Windows setup
+
+Prerequisites: Node.js 24, npm, PostgreSQL (verified with 18). Create an empty development database, a schema-owning migrator and a non-superuser runtime role using [deployment instructions](docs/deployment.md). A fresh clone does not contain the owner's local database or secrets.
+
+From repository root:
 
 ```powershell
 cd backend
 npm ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path .env.migration)) { Copy-Item .env.migration.example .env.migration }
 ```
 
-Edit backend/.env with your own PostgreSQL URL and secret. Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"`. Never commit it. Keep WEB_ORIGIN exactly `http://127.0.0.1:5173` for this workflow; localhost is a different origin.
+Edit .env with the restricted DATABASE_URL, a random JWT_SECRET, and WEB_ORIGIN=http://127.0.0.1:5173. Set the separate MIGRATION_DATABASE_URL in .env.migration. Both files are ignored. Generate a secret privately:
 
 ```powershell
+node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"
 npm run db:generate
+$env:DOTENV_CONFIG_PATH='.env.migration'
 npm run db:migrate
+Remove-Item Env:DOTENV_CONFIG_PATH
 npm run typecheck
 npm run build
 npm start
 ```
 
-In a second terminal:
+After migration, grant the runtime role CRUD on the three application tables (deployment.md). Keep migration credentials out of the API environment. HOST defaults to 127.0.0.1 and PORT to 3000. Stop any existing server before starting another.
+
+Second terminal, from repository root:
 
 ```powershell
 cd frontend
@@ -32,30 +40,50 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Register your own disposable demo account with a password of at least 12 characters. No preconfigured accounts exist. Stop servers with Ctrl+C. Changes to backend TypeScript require rebuilding and restarting; `npm run dev` watches compilation only.
-
-API health: http://127.0.0.1:3000/api/v1/health. Database readiness: /api/v1/ready. Swagger UI: /api/docs. OpenAPI JSON: /api/openapi.json. Swagger cookie operations still require the configured Origin and custom header; use the frontend for browser demonstrations.
+Open http://127.0.0.1:5173. Register a disposable account (minimum 12-character password). Use 127.0.0.1 consistently; localhost is a different origin. Readiness: http://127.0.0.1:3000/api/v1/ready . Swagger through the matching frontend proxy: http://127.0.0.1:5173/api/docs/ . Backend dev watches compilation only; rebuild/restart after edits. Frontend dev serves the UI. Stop with Ctrl+C.
 
 ## Development administrator
-Build the backend. In its terminal, set ADMIN_EMAIL and ADMIN_PASSWORD environment variables to a new email and a unique password of at least 16 characters, then run `npm run admin:create`. Remove both environment variables afterward. This command only runs with NODE_ENV=development, creates a new account, and refuses duplicates. Public registration cannot create administrators.
 
-## Checks
-Backend: `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`.
-Frontend: `npm run build`.
+Build backend. In its private terminal with NODE_ENV=development, set ADMIN_EMAIL and ADMIN_PASSWORD to a new email and a unique password of at least 16 characters, then run `npm run admin:create`. Remove both variables afterward. Do not put credentials into shared transcripts. Public registration cannot choose ADMIN; provisioning rejects production and duplicate accounts. No default credentials exist.
 
-For destructive integration tests, create a separate local database whose name ends in `_test`, apply migrations to it using DATABASE_URL, then set TEST_DATABASE_URL to that same database and run `npm test` from backend. Tests refuse non-local hosts and database names without this suffix. They delete all users, sessions, and audit records in that dedicated test database. Never point tests at a database containing work you need.
+## Verification
 
-Browser tests: with backend and frontend already running against a disposable database, set TEST_DATABASE_URL to the same local _test database used by the API, then run `npm run test:e2e` from frontend. They create disposable accounts. Chromium must be installed with `npx playwright install chromium`, or set PLAYWRIGHT_CHANNEL=msedge to use installed Edge.
+Backend: `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`. Frontend: `npm run build` (also checks browser-test/config source).
+
+Create a separate local database ending in _test. Tests delete its contents; never use the development database. From backend:
+
+```powershell
+$env:NODE_ENV='test'
+$env:TEST_DATABASE_URL='postgresql://YOUR_QA_ROLE:YOUR_ENCODED_PASSWORD@127.0.0.1:5432/arrowstack_test'
+npm run db:migrate
+npm test
+npm run build
+```
+
+From repository root in that test environment, with both apps installed and built:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL='msedge' # Windows Edge; omit for installed Playwright Chromium
+node scripts/verify-browser.mjs
+```
+
+Install Chromium if needed using `npx playwright install chromium` from frontend. The runner starts/stops isolated API/frontend servers on 3001/5174; development servers on 3000/5173 are left alone. Remove test environment variables before returning to development. Full commands/results: testing.md.
 
 ## Docker local demonstration
-Docker is optional. Copy the root .env.example to .env and replace both placeholders with random hex values (avoids URL-escaping issues). Run `docker compose up --build` at project root. Open http://127.0.0.1:8080. This Compose configuration is explicitly local development, not a public production deployment. It runs migrations before starting the API and preserves database data in a volume. See docs/deployment.md.
 
-## Repository
-- backend/src: configuration, Express API, authentication rules, Prisma client, OpenAPI, and dev admin command.
-- backend/prisma: schema and versioned SQL migration.
-- backend/tests: real PostgreSQL integration tests.
-- frontend/src: React UI and API client; no persistent browser token storage.
-- frontend/tests: browser flow verification.
-- docs: design, security, testing evidence, lessons, and submission checklist.
+Docker is unavailable here, so execution is unverified. Copy root .env.example to .env and replace all three placeholders with different random hex values:
 
-See docs/testing.md for actual verification outcomes and remaining limitations. The project is not considered submission-ready until all remaining checklist items have evidence.
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs migration backend frontend
+```
+
+Open http://127.0.0.1:8080 and verify registration/login. Stop with `docker compose down`; do not add -v unless intentionally deleting the database. Existing volumes require deliberate role/password migration, not deletion. This is local HTTP, not a production deployment. See deployment.md.
+
+## Files and delivery
+
+backend/src is application source; backend/prisma contains schema/SQL; backend/tests contains API/concurrency/config checks; frontend/src and frontend/tests contain UI/browser checks; scripts/verify-browser.mjs supplies repeatable isolation; .github/workflows/task1-qa.yml supplies CI (not remotely executed yet). dist, node_modules, local database, runtime secrets and browser artifacts are ignored.
+
+Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice . Final-QA changes remain on a local review branch until explicitly authorized for publication. No production-readiness or independent penetration-testing claim is made.

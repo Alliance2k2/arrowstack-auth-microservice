@@ -1,15 +1,20 @@
-# Security controls and limits
+# Security and limitations
 
-Implemented: Argon2id password hashing, strict Zod request validation, normalized email, database uniqueness, JWT HS256 verification constrained by algorithm/issuer/audience/expiry, current database role checks, HttpOnly SameSite=Strict refresh cookies, hashed refresh storage, transactional rotation, replay-family revocation, logout revocation, origin/custom-header checks, bounded request bodies, security headers, rate limits, safe errors, validated environment configuration, and sanitized audit events.
+Verified controls: Argon2id, strict validation, normalized unique email, server-enforced current USER/ADMIN roles, constrained HS256 signature/issuer/audience/expiry, memory-only browser JWT, hashed random refresh credentials, absolute family expiry, serialized refresh/logout/replay revocation, HttpOnly SameSite=Strict cookies (Secure in production), trusted origin/custom-header checks, bounded JSON, Helmet, login/register limits, safe errors, credential-free success/failure/denial audit events, and secret-placeholder guards.
 
-Access JWT lifetime: 10 minutes. Refresh family lifetime: 7 days from login. Logout prevents refresh but already-issued access JWTs can remain valid until expiration. Role changes take effect immediately because protected requests reload the user.
+The reproduced logout/refresh race is fixed with a transaction advisory lock shared by every family mutation. Temporary database failure no longer clears valid cookies. Browser outages remain retryable; unrecoverable expiry clears account state. Header/origin checks mitigate browser CSRF, not arbitrary CLI impersonation. CORS permits one configured origin. Swagger retains Helmet's global CSP.
 
-Browser stores the access token in memory only. Cookie Secure is enabled in production. Every auth POST must include exact WEB_ORIGIN as Origin and X-Requested-With: arrowstack-web. The latter triggers browser preflight for cross-origin attackers. SameSite is defense in depth, not the sole CSRF defense. CORS is restricted to one configured origin. Do not add wildcard credentialed origins.
+Native local PostgreSQL now uses SCRAM passwords and a non-superuser runtime role restricted to application tables. Migration credentials are in a separate ignored .env.migration, explicitly loaded by the CLI only. Data and recovery configuration were preserved. Compose supplies analogous separation but is not runtime-verified.
 
-Login uses a generic failure message and dummy password verification for unknown accounts. Registration returns 409 for duplicates, which still permits account enumeration; this usability tradeoff is explicit. Rate limiting is per process/IP and suitable for this single-instance demo. Multi-instance production requires a shared limiter. Behind a reverse proxy, configure trusted proxies explicitly before relying on client IP; the local Compose proxy conservatively shares a limit across users.
+Remaining limits:
 
-Development admin provisioning refuses production and existing accounts. Never commit credentials. No default accounts exist. Audit logs contain action names and user IDs only. Password reset, email verification, MFA, centralized monitoring, retention automation, and a broader penetration test are future work.
+- Access JWTs can remain valid ten minutes after logout. Immediate denylisting/key rotation is not implemented.
+- Duplicate-registration 409 reveals account existence; login messages remain generic with dummy verification for unknown accounts.
+- Web Locks coordinate modern tabs; unsupported browsers fall back to in-tab coordination and can conservatively lose a session after concurrent refreshes.
+- Limits are in-memory/per-IP; local Nginx clients share a proxy IP. A production shared limiter/trusted proxy configuration is not verified.
+- Password recovery, email verification, MFA, account editing, retention automation and independent penetration testing are not provided.
+- React escapes rendered strings, but runtime JSON schema validation and a full XSS/accessibility audit remain future work.
+- Four moderate ESLint/minimatch development-tool entries remain. Backend runtime-only and frontend audits report zero. Do not run lint on untrusted glob inputs; no incompatible forced upgrade was introduced.
+- Docker, HTTPS/proxy deployment, backup/restore and load remain unverified. Native loopback is default; container binding is explicitly configured. Production-origin and password guards do not replace infrastructure review.
 
-HTTPS termination is required for deployment; production WEB_ORIGIN must use HTTPS. The supplied HTTP Compose setup is local only. Swagger UI has a relaxed CSP for its inline bootstrap; API routes retain Helmet defaults. Swagger responses do not contain secrets.
-
-Design reference: OWASP CSRF Prevention Cheat Sheet, https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html . Implementation verification is recorded separately in testing.md; this document is not a claim of an independent security audit.
+References: [OWASP sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), [advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249), [PostgreSQL locks](https://www.postgresql.org/docs/current/explicit-locking.html).
