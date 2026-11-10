@@ -89,7 +89,11 @@ app.get('/api/v1/health', (_req, res) => {
   res.json({ status: 'ok', service: 'arrowstack-auth' });
 });
 app.get('/api/v1/ready', async (_req, res) => {
-  await db.$queryRaw`SELECT 1`;
+  try {
+    await db.$queryRaw`SELECT 1`;
+  } catch {
+    throw new ApiError(503, 'Database unavailable');
+  }
   res.json({ status: 'ready' });
 });
 app.post('/api/v1/auth/register', async (req, res) => {

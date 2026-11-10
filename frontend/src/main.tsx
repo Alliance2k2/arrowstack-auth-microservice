@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, clearToken } from './api';
+import { api, ApiError, clearToken } from './api';
 import './style.css';
 
 type User = { id: string; name: string; email: string; role: 'USER' | 'ADMIN' };
@@ -17,6 +17,14 @@ function App() {
   const [total, setTotal] = useState(0);
   useEffect(() => {
     let active = true;
+    const expired = () => {
+      setUser(null);
+      setUsers([]);
+      setPage('login');
+      setNotice('');
+      setError('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('arrowstack:session-expired', expired);
     api<{ user: User }>('/users/me')
       .then((data) => {
         if (active) {
@@ -24,12 +32,20 @@ function App() {
           setPage('dashboard');
         }
       })
-      .catch(() => {})
+      .catch((error: unknown) => {
+        if (active && (!(error instanceof ApiError) || error.status !== 401))
+          setError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to restore your session.',
+          );
+      })
       .finally(() => {
         if (active) setBusy(false);
       });
     return () => {
       active = false;
+      window.removeEventListener('arrowstack:session-expired', expired);
     };
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +78,21 @@ function App() {
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to complete request');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function showProfile() {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await api<{ user: User }>('/users/me');
+      setUser(data.user);
+      setPage('profile');
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : 'Unable to load your profile',
+      );
     } finally {
       setBusy(false);
     }
@@ -227,7 +258,7 @@ function App() {
                 <button
                   aria-current={page === 'profile' ? 'page' : undefined}
                   disabled={busy}
-                  onClick={() => setPage('profile')}
+                  onClick={() => void showProfile()}
                 >
                   Profile
                 </button>
@@ -314,7 +345,7 @@ function App() {
                       </dd>
                     </div>
                   </dl>
-                  <button disabled={busy} onClick={() => setPage('profile')}>
+                  <button disabled={busy} onClick={() => void showProfile()}>
                     View your profile
                   </button>
                 </div>

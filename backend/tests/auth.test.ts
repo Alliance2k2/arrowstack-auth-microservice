@@ -313,6 +313,21 @@ describe('authentication with real PostgreSQL', () => {
       await db.auditEvent.count({ where: { action: 'ADMIN_ACCESS_DENIED' } }),
     ).toBeGreaterThan(0);
   });
+  it('reports a safe unavailable readiness response', async () => {
+    const spy = vi
+      .spyOn(db, '$queryRaw')
+      .mockRejectedValueOnce(new Error('private-connect-string'));
+    try {
+      const response = await request(app).get('/api/v1/ready');
+      expect(response.status).toBe(503);
+      expect(response.body.error.message).toBe('Database unavailable');
+      expect(JSON.stringify(response.body)).not.toContain(
+        'private-connect-string',
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
   it('limits authentication attempts', async () => {
     let status = 0;
     for (let i = 0; i < 65; i++) {

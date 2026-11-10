@@ -11,3 +11,5 @@ coverage/
 .local-postgres.log
 test-results/
 playwright-report/
+.qa-clean/
+!.env.migration.example
