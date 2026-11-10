@@ -133,6 +133,13 @@ describe('authentication with real PostgreSQL', () => {
     const session = await db.refreshSession.findFirstOrThrow();
     expect(session.tokenHash).toBe(hashToken(raw));
     expect(session.tokenHash).not.toBe(raw);
+    const expires = /Expires=([^;]+)/.exec(
+      String(response.headers['set-cookie']?.[0]),
+    )?.[1];
+    expect(expires).toBeDefined();
+    expect(
+      Math.abs(Date.parse(expires!) - session.expiresAt.getTime()),
+    ).toBeLessThan(1000);
   });
   it('returns safe profile and denies USER admin access', async () => {
     const response = await request(app)
@@ -189,9 +196,20 @@ describe('authentication with real PostgreSQL', () => {
     ).toBe(400);
   });
   it('rotates refresh tokens and revokes the family on replay', async () => {
+    const original = await db.refreshSession.findUniqueOrThrow({
+      where: {
+        tokenHash: hashToken(refreshCookie.substring('refresh='.length)),
+      },
+    });
     const rotated = await post('refresh').set('Cookie', refreshCookie);
     expect(rotated.status).toBe(200);
     expect(cookie(rotated)).not.toBe(refreshCookie);
+    const replacement = await db.refreshSession.findUniqueOrThrow({
+      where: {
+        tokenHash: hashToken(cookie(rotated).substring('refresh='.length)),
+      },
+    });
+    expect(replacement.expiresAt.getTime()).toBe(original.expiresAt.getTime());
     expect((await post('refresh').set('Cookie', refreshCookie)).status).toBe(
       401,
     );
