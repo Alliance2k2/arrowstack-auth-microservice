@@ -48,7 +48,7 @@ Build backend. In its private terminal with NODE_ENV=development, set ADMIN_EMAI
 
 ## Verification
 
-Backend: `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`. Frontend: `npm run build` (also checks browser-test/config source).
+Backend: `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`. Frontend: `npm run typecheck`, `npm run build`, `npm run lint`, `npm run format:check`. Install both apps first: frontend lint/format commands reuse the backend tooling.
 
 Create a separate local database ending in _test. Tests delete its contents; never use the development database. From backend:
 
@@ -58,6 +58,7 @@ $env:TEST_DATABASE_URL='postgresql://YOUR_QA_ROLE:YOUR_ENCODED_PASSWORD@127.0.0.
 npm run db:migrate
 npm test
 npm run build
+npm run test:runner
 ```
 
 From repository root in that test environment, with both apps installed and built:
@@ -67,7 +68,7 @@ $env:PLAYWRIGHT_CHANNEL='msedge' # Windows Edge; omit for installed Playwright C
 node scripts/verify-browser.mjs
 ```
 
-Install Chromium if needed using `npx playwright install chromium` from frontend. The runner starts/stops isolated API/frontend servers on 3001/5174; development servers on 3000/5173 are left alone. Remove test environment variables before returning to development. Full commands/results: testing.md.
+Install Chromium if needed using `npx playwright install chromium` from frontend. The runner starts/stops isolated API/frontend servers on 3001/5174; development servers on 3000/5173 are left alone. It requires an acknowledgement from its own API process and refuses an unrelated listener on port 3001. Remove test environment variables before returning to development. Full commands/results: testing.md.
 
 ## Docker local demonstration
 
@@ -86,4 +87,4 @@ Open http://127.0.0.1:8080 and verify registration/login. Stop with `docker comp
 
 backend/src is application source; backend/prisma contains schema/SQL; backend/tests contains API/concurrency/config checks; frontend/src and frontend/tests contain UI/browser checks; scripts/verify-browser.mjs supplies repeatable isolation; .github/workflows/task1-qa.yml supplies CI (not remotely executed yet). dist, node_modules, local database, runtime secrets and browser artifacts are ignored.
 
-Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice . Final-QA changes remain on a local review branch until explicitly authorized for publication. No production-readiness or independent penetration-testing claim is made.
+Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice . Readiness changes remain on local branch review/task1-readiness-20261113 until explicitly authorized for publication. Public main is older than the reviewed candidate. See [requirements and their sources](docs/requirements.md). No production-readiness or independent penetration-testing claim is made.

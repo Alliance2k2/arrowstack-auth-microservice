@@ -21,3 +21,13 @@ Files: api.ts/main.tsx and frontend/tests. A Promise coordinates one tab; Web Lo
 Runtime has table access, not schema/superuser privileges. Migration secrets are loaded only by CLI; test databases are separate and disposable. scripts/verify-browser.mjs and CI describe reproducible checks. Docker config still needs runtime evidence. Study environment inheritance, lockfiles, Git ignores and least privilege.
 
 Exercise: demonstrate one success, one failure and one concurrency test without reading an answer. Explain why logout does not instantly revoke a ten-minute JWT, why builds are not security tests, and which checks remain unverified. Record only actual outcomes, without secrets.
+
+## What the final readiness changes teach
+
+1. **A process starting is different from a service listening.** In backend/src/server.ts, the server emits `listening` only after the port is bound. Express 5 can call the listen callback with an error, so that callback alone did not prove success. Read the [official Express migration guide](https://expressjs.com/en/guide/migrating-5/).
+2. **Test isolation includes ownership.** A healthy response on port 3001 might come from someone else's application. The runner now waits for a message from the exact child process it spawned (IPC means communication between processes), then checks HTTP readiness. Its regression deliberately occupies the port and asserts zero mutations. This protects data before running destructive tests.
+3. **Verification has separate layers.** Typecheck catches inconsistent types; lint checks code rules; formatting checks style; build produces runnable assets; integration tests exercise HTTP and real SQL; browser tests exercise the UI. None substitutes for the others. A migration applied on an empty test database proves more than merely reading its SQL.
+4. **Shared tooling needs explicit prerequisites.** scripts/check-frontend.mjs loads the backend's supported lint stack. This avoids another incompatible parser dependency, but means both apps must be installed. Frontend commands make the check visible to learners and CI. The workflow is a recipe until a hosted run actually succeeds.
+5. **Evidence and requirements have different authorities.** An official dashboard task title is a requirement source. Our choice of Argon2id or an IPC safety test is an engineering standard. Passing local tests is evidence about covered behavior, not proof of every possible behavior or a completed internship submission.
+
+Practice: explain why the collision test must fail before any browser mutation, locate its child-process message and cleanup handlers, then compare one official matrix row with one additional engineering row. Do not edit generated dist files: change TypeScript source and rebuild.

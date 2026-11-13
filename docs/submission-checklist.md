@@ -1,32 +1,32 @@
-# Submission checklist - evidence only
+# Submission checklist ? verified 2026-11-13
 
-## Completed and verified
+Evidence: [final review](final-engineering-review.md), [requirements](requirements.md), [test results](testing.md). Local branch: `review/task1-readiness-20261113`; source checks cover `12196af731263cee66cb8b86afd51da7a01ea05e`.
 
-- [x] Core Task 1 registration/login/profile, USER denial and ADMIN listing.
-- [x] Refresh/replay/logout including both concurrent refresh/logout schedules.
-- [x] Real SQL migration, unique/FK/delete behavior and safe audit records.
-- [x] Backend source/test typecheck, lint, format, build and 27 tests.
-- [x] Frontend source/test/config build and seven browser scenarios.
-- [x] Four requested widths, keyboard order, active navigation and touch-target checks.
-- [x] Fresh tracked-source npm ci/client generation/build/typechecks and backend tests.
-- [x] Runtime-only backend and frontend dependency audits clean; full dev findings disclosed.
-- [x] No runtime secrets/dependencies/build/local database intended for Git.
-- [x] Updated Windows setup, security, evidence, API contract and demo draft.
-- [x] Local logical commits on review/task1-final-qa; main not merged/rewritten.
+## Verified locally
 
-## Implemented but unverified
+- [x] Registration/login/profile, USER denial and ADMIN listing.
+- [x] Refresh rotation/replay/expiry/logout, including concurrent operation schedules.
+- [x] Initial migration on a new database and SQL integrity/audit checks.
+- [x] Backend typecheck/build/lint/format and 27 passing tests.
+- [x] Frontend typecheck/build/lint/format and seven passing Edge browser scenarios.
+- [x] Responsive widths 320/390/768/1440, keyboard and navigation assertions.
+- [x] New runner safety regression: one passing test, unrelated API receives zero mutations.
+- [x] Fresh dependency audits: zero runtime/backend and frontend findings; four moderate backend development findings disclosed.
+- [x] Bounded current/history secret scan found no matches; runtime data/build/dependencies ignored.
+- [x] Windows setup, requirements comparison, demo/post draft and beginner explanations updated.
+- [x] Review work isolated on a local branch; no publication or submission.
 
-- [ ] Docker image build, Compose startup/readiness, browser flows, logs and shutdown.
-- [ ] Hosted CI execution (workflow exists; not pushed).
-- [ ] Production HTTPS/proxy, backup/restore and load validation (outside local demonstration).
+## Unverified or pending
 
-## Incomplete / owner action
+- [ ] Fresh npm ci/clean checkout today (Nov 10 evidence is historical).
+- [ ] Docker build, Compose readiness, real container flows, logs and shutdown: Docker/Podman absent.
+- [ ] Hosted CI execution: configuration exists, new commits remain local.
+- [ ] Resolve or explicitly acknowledge four moderate development-only lint advisories.
+- [ ] Approve publication of reviewed commits; public main currently remains `a05c4b1143281bab8667a5db3792bd1893805ad8`.
+- [ ] Personally perform/explain and record the demonstration without secrets.
+- [ ] Verify reviewer can see the exact submitted commit and correct portal fields.
+- [ ] Confirm conflicting handbook/offer/dashboard project counts with internship owner.
+- [ ] Review/tag/publish LinkedIn draft only after approval.
+- [ ] Submit Task 1 through the official dashboard only after approval.
 
-- [ ] Review/resolve or explicitly accept four moderate development-only lint advisories.
-- [ ] Review the branch and authorize a push/PR if desired; no automatic publication.
-- [ ] Perform and explain the demo personally; record real screenshots/video without secrets.
-- [ ] Confirm reviewer access to the private repository and correct dashboard fields.
-- [ ] Review/tag/publish the LinkedIn draft only when authorized.
-- [ ] Submit final Task 1 evidence through the official dashboard.
-
-Environment blocker: Docker/Podman absent. Hosted CI requires an authorized remote publication. No full penetration/accessibility certification is claimed. Task 2 repository and second post remain separate, not completed by this checklist.
+Production HTTPS/proxy, load, backup restoration and independent security/accessibility certification are not claimed. Task 2 and the second LinkedIn post remain separate internship deliverables. Local demonstration readiness does not mean the linked older main branch is ready for submission.

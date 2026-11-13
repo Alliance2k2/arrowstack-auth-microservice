@@ -1,71 +1,68 @@
-# Final engineering review - Task 1
+# Final engineering review ? 2026-11-13
 
-## 1. Executive summary
+## Decision and scope
 
-Task 1's native application and covered security flows are verified after targeted fixes. The reproduced logout/refresh race is fixed, the local runtime database role is restricted/password-authenticated, and browser expiry/outage handling is improved. This is a local demonstration candidate with explicit remaining delivery/production limits, not an unconditional production-readiness certification.
+The local Task 1 candidate passes the reproduced native checks and is suitable for a transparent demonstration. The linked public GitHub main is **not yet the reviewed submission candidate**: it lacks the local hardening and readiness commits. Docker and hosted CI remain unverified. Final recording, owner explanation, publication approval and dashboard submission are outstanding. Task 2 and its post are separate deliverables.
 
-## 2. Repository and commits
+Reviewed local baseline: `8e953f35cd1e6615e7f403c3f1dc094a971b1086`. Fetched public remote main: `a05c4b1143281bab8667a5db3792bd1893805ad8`. Verified application/tooling fixes: `12196af731263cee66cb8b86afd51da7a01ea05e`. Branch: `review/task1-readiness-20261113`. The subsequent documentation commit records this evidence; obtain its exact hash with `git rev-parse HEAD`. No push, merge, deployment, post or submission was performed.
 
-Baseline reviewed: a05c4b1. Branch: review/task1-final-qa. Independent review saved in 1e653df; backend hardening in cbbf854; browser/reproducibility/contracts/operation changes in 09434ce. Absolute-deadline assertions and audit visibility follow in 8a5c1fa. Final documentation follows on the same branch. No merge, force-push, GitHub push, PR, public deployment or LinkedIn publication was performed.
+## Requirement-to-evidence matrix
 
-## 3. Implemented features
+Read [requirements.md](requirements.md) for the actual source register and conflicts. The supplied offer, general handbook and dashboard differ: the handbook says three projects with different scenarios; the offer/dashboard indicate two assigned tasks. The dashboard identifies Task 1 authentication and Task 2 task management. No standalone detailed official authentication rubric was found. Do not silently combine these into an invented official specification.
 
-USER registration, Argon2id login, protected profile, current USER/ADMIN authorization, development admin provisioning, JWT validation, absolute refresh expiry, rotation/replay/logout, safe activity records, validation/origin/headers/rate limits, readiness, React overview/profile/admin with responsive forms and loading/errors, OpenAPI, migration, API/browser tests and deployment recipes. Task 2 is not started.
+| Requirement and authority                                                                                                        | Evidence                                                                         | Current status                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Role-based authentication/JWT service: supplied dashboard Task 1 title                                                           | backend auth/app modules, JWT/profile/ADMIN tests, browser user/admin scenarios  | Implemented and locally verified                                              |
+| Relational schema/migrations, validation, role-based REST, audit: common handbook standards                                      | Prisma schema/initial SQL, real PostgreSQL integration tests, safe event records | Locally verified                                                              |
+| Tests, README, reproducibility and demonstration: common handbook standards                                                      | testing.md, Windows commands, demo-guide.md                                      | Native checks verified; owner recording pending                               |
+| Deployment configuration: common handbook standard                                                                               | Dockerfiles, Compose, deployment.md                                              | Files inspected/YAML parsed; container execution blocked                      |
+| GitHub/documentation and original work: supplied offer                                                                           | Public repository exists; local review branch and docs                           | Reviewed changes unpublished; originality requires owner's honest attestation |
+| Two tasks/repos and two LinkedIn posts: offer/dashboard internship-wide                                                          | Task 1 repository and unpublished draft only                                     | Internship-wide deliverables incomplete; Task 2 not claimed                   |
+| Argon2id, rotating refresh families, replay/concurrency handling, CI, browser regression depth: additional engineering standards | Existing implementation and 27 API/7 browser checks                              | Covered flows pass; hosted CI unexecuted                                      |
+| Port ownership regression and explicit frontend quality commands: additional readiness standards                                 | IPC startup acknowledgement, Node regression, shared lint runner                 | New safe fixes verified                                                       |
 
-## 4. Prioritized findings and evidence
+## Safe changes made in this review
 
-| Severity                   | Baseline finding/evidence                                                                    | Correction and verification                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| High                       | Replacement refresh credential survived overlapping logout; controlled database-lock probe   | Shared transaction family lock; two deterministic ordering regressions pass                                       |
-| High before non-local data | Local trust authentication and superuser runtime                                             | SCRAM, separate runtime/migrator credentials, no runtime superuser/schema/migration-table rights; data preserved  |
-| Medium                     | Public example JWT secret passed length-only guard; native bind broad                        | Placeholder/repetition/production guards and loopback default; configuration tests                                |
-| Medium                     | Transient failure cleared cookies; initial network errors swallowed; stale account UI on 401 | Cookie cleared only for invalid session, typed errors, expiry event, retryable outage UI; API/browser regressions |
-| Medium                     | Separate tabs could consume one refresh cookie concurrently                                  | Web Locks plus in-tab Promise; two-tab browser test                                                               |
-| Medium                     | Login limiter also blocked logout; failed login/denial audits absent                         | Login/register scope, safe audit actions, regression assertions                                                   |
-| Medium                     | Success API contracts incomplete; cookie outlived absolute family                            | Response schemas/headers, stored deadline; source/build/browser verification                                      |
-| Delivery                   | Tests not typechecked, missing CI/clean-install evidence, stale docs                         | Expanded checks, isolated harness, CI config, clean install verification and updated docs                         |
-| Moderate advisory          | Four ESLint/minimatch dev dependency entries                                                 | Still present; no safe published compatible upgrade applied; runtime/frontend audit zero                          |
+The browser runner previously trusted an HTTP-ready service on port 3001. An unrelated API could therefore receive test mutations. It now waits for an IPC acknowledgement from its own child process before HTTP readiness and browser execution. The server emits that acknowledgement on its actual `listening` event. Express 5 may call a listen callback on an error, so that callback is not proof of successful startup. A regression occupies the port and verifies refusal with zero mutations.
 
-## 5. Bugs fixed
+Added explicit frontend typecheck, ESLint and formatting commands, reusing installed backend tooling rather than adding an incompatible parser stack. Added these checks and the runner regression to CI. No auth feature rebuild, schema change or dependency downgrade was necessary. Fresh audit findings were inspected; no safe compatible patch for the remaining development-only chain was established.
 
-Refresh/logout/replay now share a transaction advisory lock. The old token-row update alone did not serialize family revocation. PostgreSQL READ COMMITTED statements after the shared lock see preceding committed replacements. No schema/data migration was needed. Cookie expiry matches the family deadline. Temporary database errors preserve cookies; readiness reports safe 503. Client expiry/outages are distinct, cross-tab refresh is coordinated where supported, and stale post-logout renewal results are ignored. Pagination has a stable tie-breaker.
+## Executed checks and failures
 
-## 6. Security findings
+| Check                                                                | Fresh result                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Prisma generation and initial migration into new disposable database | Passed                                                                      |
+| Backend source/test typecheck, build, lint, formatting               | Passed                                                                      |
+| Backend real-PostgreSQL integration/config tests                     | 27 passed; final committed-code rerun 11.61s                                |
+| Frontend typecheck, build, lint, formatting                          | Passed                                                                      |
+| Runner port-collision regression                                     | 1 passed, 2.54s                                                             |
+| Playwright using installed Windows Edge                              | 7 passed, 41.2s                                                             |
+| Scripts/workflow formatting and YAML parsing                         | Passed; parsing is not execution                                            |
+| Backend full dependency audit                                        | Exit 1: four moderate development-tool entries; zero high/critical          |
+| Backend production dependency audit / frontend full audit            | Both zero findings, exit 0                                                  |
+| Bounded source/history credential scan                               | No matches across 109 reachable blobs/67 current files before review commit |
+| Docker/Podman, hosted CI                                             | Not executed: container tooling absent; no authorized remote publication    |
 
-Preserved Argon2id, strict validation, HS256 algorithm/issuer/audience/expiry checks, current database roles, hashed refresh storage, HttpOnly/Strict/Secure-production cookie controls, exact-origin/custom-header CSRF defense, bounded JSON, Helmet and safe output. Added secret guards, least privilege and sanitized failure/denial auditing. No raw credentials are logged.
+The first collision regression failed because the initial callback-based IPC implementation falsely acknowledged startup. It triggered seven browser launch failures from missing bundled Chromium before application execution. A second attempt timed out/cancelled while startup/build was slow. Switching to the real listening event, confirming the completed build and allowing a 60-second regression timeout fixed the issue. Final regression and Edge application suite passed. See [testing.md](testing.md) for scope and reproduction. No fresh clean-install run occurred today; Nov 10 clean-copy evidence is historical.
 
-Remaining tradeoffs: issued JWTs may work ten minutes after logout; duplicate registration reveals existence; limits are per-process/IP and local proxy users share an IP; unsupported Web Locks can cause conservative family logout; runtime JSON validation, MFA, password recovery, email verification, retention and key rotation remain future work. No independent penetration test was performed. See security.md for references and scope.
+## Data, security and remaining risks
 
-## 7. Tests executed
+Only the newly created `arrowstack_readiness_20261113_test` database was migrated/mutated for this review. No development database reset or schema modification was performed. The committed initial migration works on an empty database; tests cover uniqueness, foreign keys, cascade/anonymized audit behavior and transactional token changes. Prior least-privilege/SCRAM hardening is existing code/configuration, not newly credited here.
 
-27 backend tests passed (zero failed/skipped), seven browser tests passed, backend source/test typechecks, lint/format/build and frontend source/test/config build passed. A separate clean Git-source export passed npm ci, client generation, typechecks/lint/build and all 27 backend tests. Detailed test cases and corrected intermediate failures are in testing.md. The clean-copy browser suite also passed all seven scenarios (15.9s). A restricted-role native smoke passed, its disposable account was removed, and the original development user remained intact.
+Known JWT/database secret values and private-key/GitHub-token patterns were checked without printing them; ignored runtime/database/build files are not tracked. This bounded scan cannot prove absence of all possible secrets. No private PDF or runtime credential is added to Git.
 
-## 8. Dependency audit
+Four moderate ESLint/minimatch-chain development advisories remain. Runtime-only backend and frontend audits are clean. A forced major downgrade or unproven override would trade a visible finding for tooling risk, so neither was applied. Recheck compatible upstream patches before final delivery.
 
-Fresh full backend audit reports four moderate entries through ESLint/config-array/js/minimatch. Runtime-only backend audit and frontend audit report zero. Published lint metadata still depends on affected minimatch 10; no blind forced major downgrade/override was introduced. Existing patched typescript-eslint override is retained. Recheck the upstream advisory before submission; do not run lint with attacker-controlled glob input. Full audit remains visibly nonzero.
+Access JWTs can remain valid for their ten-minute lifetime after logout. Limits are per process/IP; production proxy/HTTPS, backup restoration, load and independent penetration testing are unverified. Web Locks support affects cross-tab refresh coordination; fallback can conservatively revoke a family. Email verification, recovery and MFA are future scope, not falsely declared official Task 1 failures. TypeScript response types do not validate arbitrary network JSON.
 
-## 9. Database verification
+Docker images, Compose service startup, health, real container browser flows and shutdown need a Docker-enabled machine. Native success and parsed YAML do not establish container success. Existing volumes must not be deleted to hide migration problems.
 
-Initial migration applied on a new disposable QA database. Real tests verify uniqueness, default role, foreign keys, cascade session deletion/anonymized audit history, transactional records and concurrent token mutation. Native development account count remained one across local credential/privilege hardening. No development reset/delete occurred. Local runtime uses SCRAM and application-table CRUD without superuser/schema/migration metadata rights; the separate migration file is ignored and only loaded for CLI operations.
+## Highest-priority handoff
 
-## 10. Frontend verification
+1. Review this local branch, then obtain approval to publish its commits and run hosted CI; verify the exact candidate commit in the public repository.
+2. Run deployment.md's Docker checklist on an enabled machine and retain actual build, readiness and browser evidence; revisit the development-only audit chain.
+3. Perform the demo in your own words, record real outcomes without credentials, confirm the dashboard's conflicting project count, review the LinkedIn draft and submit only after approval.
 
-Original user/admin browser scenarios remain passing. Added session expiry, initial/subsequent outage recovery, temporary refresh failure, shared-cookie tabs, keyboard tab order, active navigation, 44px targets and no horizontal overflow at 320/390/768/1440px. Existing visual identity preserved. Generic response typing is not runtime schema validation; broad accessibility/browser-matrix audits remain unexecuted.
+For beginner explanations of the startup fix, verification layers and source authority, read [learning-guide.md](learning-guide.md). The full internship is not complete merely because Task 1's local flows pass.
 
-## 11. Docker verification
-
-Docker/Podman absent. Recipes were inspected and YAML parsed, not executed. API now has separate build/migration/runtime stages; Compose separates bootstrap/migration/runtime roles and publishes only a loopback frontend. Exact build/readiness/registration/login/log/shutdown validation commands are in deployment.md. A clean native build is not evidence of a working container. Existing volumes require deliberate role/password management, never deletion as a shortcut.
-
-## 12. Remaining limitations
-
-Docker and hosted CI are unverified. No HTTPS production/proxy, load, backup/restore or penetration-test evidence. Four moderate dev-only dependency entries remain. Owner recording, own-word explanation, dashboard/reviewer access and final review-branch publication are pending. Password recovery/email verification/MFA and Task 2 are not claimed complete. Application remains a small flat API and state-based React UI; unnecessary rewrites were avoided.
-
-## 13. Submission-readiness assessment
-
-Completed and verified: core native Task 1 flows, race fix, data integrity, security boundaries covered by tests, responsive integration, source/test checks and clean installation/build. Implemented but unverified: containers and CI. Blocked by environment: Docker execution and hosted run without push authorization. Owner-pending: review, recording, access and official submission. Suitable for a transparent local demonstration; final submission checklist still has explicit open items. Not production-certified.
-
-## 14. Final recommendations
-
-1. Run the documented Docker checklist on a Docker-enabled machine and review real logs/cookie behavior.
-2. Review the local branch and authorize publication only when ready; execute hosted CI, retain evidence, and revisit compatible lint patches.
-3. Perform the demonstration in your own words, record real outcomes without secrets, confirm reviewer access, and submit Task 1 while keeping Task 2 separate.
+Review cleanup: the newly created arrowstack_readiness_20261113_test database was dropped after the checks. Development data was not reset. The local PostgreSQL cluster remains running for normal development. Reproduction requires creating a new disposable database.

@@ -1,25 +1,11 @@
-# Task 1 final engineering progress
+# Current progress ? 2026-11-13
 
-Date: 2026-11-10. Branch: review/task1-final-qa. Baseline: a05c4b1. Independent review committed as 1e653df; backend hardening cbbf854; client/operations/verification 09434ce. Absolute-deadline/audit checks: 8a5c1fa. The historical review is preserved in Git rather than repeated as current truth. This file replaces stale status claims and literal newline artifacts.
+The existing Task 1 service was inspected rather than rebuilt. Reviewed local baseline: 8e953f35cd1e6615e7f403c3f1dc094a971b1086. Fetched public main: a05c4b1143281bab8667a5db3792bd1893805ad8. Branch: review/task1-readiness-20261113. Source fix commit: 12196af731263cee66cb8b86afd51da7a01ea05e.
 
-## Completed
+Fresh checks: backend typecheck/build/lint/format, frontend typecheck/build/lint/format, 27 API tests, one runner ownership regression and seven Edge browser tests passed. Initial migration applied to a newly created disposable database. Fresh audit: backend production and frontend zero; full backend four moderate development-tool findings. Bounded tracked-source/history credential scan found no matches. Docker and hosted CI were not executed. Earlier clean-copy npm ci checks are Nov 10 history, not a fresh Nov 13 result.
 
-- Fixed the reproduced refresh/logout race using a shared PostgreSQL family transaction lock; preserved existing rows/tokens and added both ordering regressions.
-- Cookie expiry now matches absolute family expiry; outages do not delete valid cookies; readiness fails safely with 503.
-- Added audit failure/denial actions, safe diagnostics, login/register-only limiting and configuration guards; native bind defaults to loopback.
-- Hardened the existing local cluster to password authentication and restricted runtime access. Existing development account preserved; recovery material and separate runtime/migration credentials remain ignored.
-- Improved browser expiry/outage/retry behavior, late renewal guard and cross-tab refresh coordination; kept visual identity.
-- Typechecked source AND tests/config, added isolated browser runner and CI workflow, completed API response/cookie contracts and improved container role/runtime separation.
-- Refreshed requirements/design/security/setup/demo/learning documents. No Task 2 work.
+Safe fixes add API child-process startup acknowledgement, a collision regression, explicit frontend quality commands and CI steps. No auth rebuild, schema alteration, important-data overwrite or public action occurred. Intermediate failures and remaining limits are recorded rather than erased.
 
-## Actual evidence
+Use [final engineering review](final-engineering-review.md) for requirements/evidence/risks, [testing](testing.md) for executed checks, [submission checklist](submission-checklist.md) for pending delivery, [demo guide](demo-guide.md) for the presentation and unpublished post, and [learning guide](learning-guide.md) for beginner explanations. Source architecture/schema/API details remain in architecture.md, API/OpenAPI and the code. Previous independent review is retained in Git history.
 
-27 backend tests and seven browser tests pass. Both builds, typechecks, backend lint/format pass. Clean tracked-source installation/build/typechecks/lint and all 27 backend tests pass. The clean-copy browser run also passed seven scenarios; restricted-role native smoke passed and preserved the original user. Migration and integrity/concurrency tests use only a disposable _test database. Full backend audit retains four moderate dev-only findings; runtime-only backend/frontend audits report zero. See testing.md for intermediate failures and complete limits.
-
-## Not claimed complete
-
-Docker/Podman is unavailable: no container execution claim. CI is local configuration, not a hosted pass. Production HTTPS/proxy, load, backup/restore, independent penetration/full accessibility audits remain unexecuted. Recording, own-word demonstration, reviewer access, authorized publication and official submission remain owner tasks. The local native project is a verified demonstration candidate, not production-certified.
-
-## Version control and next actions
-
-Logical local commits exist on the dedicated branch. No push, PR, merge, public deployment or LinkedIn publication occurred. Review final-engineering-review.md, run Docker verification elsewhere, then authorize publication/CI and perform the owner demo. Task 2 remains separate.
+Decision: suitable local demonstration candidate; the linked older public main is not yet the reviewed submission candidate. Publication approval, hosted CI, Docker evidence and owner demonstration/submission remain pending. Task 2 is not complete in this repository.

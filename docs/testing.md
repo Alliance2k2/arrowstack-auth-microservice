@@ -1,43 +1,42 @@
-# Final verification - 2026-11-10
+# Verification evidence - 2026-11-13
 
-Code snapshot: 09434ce; reviewed baseline a05c4b1. Windows, Node 24.20.0, npm 11.19.0, PostgreSQL 18 and headless Microsoft Edge. All destructive tests used the separate password-authenticated arrowstack_final_qa_test database. Development data was not reset.
+Reviewed local commit: 8e953f35cd1e6615e7f403c3f1dc094a971b1086. Fetched public GitHub main: a05c4b1143281bab8667a5db3792bd1893805ad8. Current code fixes: 12196af731263cee66cb8b86afd51da7a01ea05e, review/task1-readiness-20261113. Prior Nov 10 checks remain historical Git evidence, not claimed fresh clean installs today.
 
-| Check                                                        | Actual result                                                 |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Initial committed migration on empty QA database             | Passed                                                        |
-| Backend typecheck (source, tests and configuration)          | Passed                                                        |
-| Backend lint / format verification / production build        | Passed                                                        |
-| Backend Vitest/Supertest                                     | 27 passed, 0 failed, 0 skipped; three files                   |
-| Frontend typecheck/build (includes tests/config)             | Passed                                                        |
-| Playwright                                                   | 7 passed, 0 failed; baseline two preserved and five added     |
-| Clean tracked-source export, no runtime secrets/node_modules | npm ci and both builds passed; backend lint/typechecks passed |
-| Clean-install backend regression suite                       | 27 passed, 0 failed, 0 skipped; 11.87s                        |
-| Clean-install browser suite                                  | Seven passed, zero failed; 15.9s                              |
-| Compose and workflow YAML                                    | Parsed successfully; not runtime/hosted validation            |
-| Backend full dependency audit                                | Four moderate development-tool entries; exit 1                |
-| Backend runtime-only audit                                   | Zero findings; exit 0                                         |
-| Frontend audit                                               | Zero findings; exit 0                                         |
-| Docker                                                       | Blocked: no Docker/Podman runtime                             |
-| Hosted CI, HTTPS/proxy deployment, backup/restore            | Unexecuted                                                    |
+Environment: Windows, Node 24.20.0, npm 11.19.0, PostgreSQL 18, installed Edge. A new arrowstack_readiness_20261113_test database was created; no existing development database was reset. The local cluster required startup/recovery after being stopped; no repair/reset was attempted. Destructive suites target only the new local _test database.
 
-Backend suite: 21 HTTP/integrity/audit cases, two deterministic concurrent-family cases, four configuration cases. Coverage includes registration/role injection/normalization/duplicates/hash storage, safe login/profile, current ADMIN checks, invalid/expired/wrong-audience JWTs, cookie/hash storage, rotation/replay/expiry, simultaneous refresh, both refresh/logout orderings, ordinary logout, foreign keys and deletion, invalid JSON/404, rate limits that do not block logout, failed-login/denial audit actions, safe database outage and 503 readiness, secret/origin/production-database guards.
+## Current checks actually executed
 
-Browser suite: original registration/login/reload/profile/logout and admin provisioning/listing; unrecoverable expiry clears UI; network outage/recovery; transient renewal preserves cookie; keyboard order/active navigation/44px targets at 320, 390, 768 and 1440px; two-tab cookie restoration. Browser routes simulate outages/401 for those failure tests; backend outage tests separately exercise safe server behavior. No full accessibility or penetration-test claim is made.
+| Check                                                         | Outcome                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Prisma client generation                                      | Passed                                                                                           |
+| Committed initial migration on empty review database          | Passed                                                                                           |
+| Backend typecheck (source/tests), build, ESLint, Prettier     | Passed                                                                                           |
+| Backend Vitest/Supertest                                      | 27 passed, 0 failed/skipped; three files, final committed-code rerun 11.61s (initial run 42.16s) |
+| Frontend explicit typecheck, production build, lint, Prettier | Passed                                                                                           |
+| New Node runner collision regression, final run               | 1 passed, 0 failed/cancelled/skipped; 2.54s                                                      |
+| Playwright normal run in Edge                                 | 7 passed, 0 failed; 41.2s                                                                        |
+| Shared runner/workflow formatting                             | Passed                                                                                           |
+| Compose/workflow YAML                                         | Parsed; no runtime/hosted claim                                                                  |
+| Full backend audit                                            | Four moderate dev-tool entries, zero high/critical; exit 1                                       |
+| Backend runtime-only audit                                    | Zero findings; exit 0                                                                            |
+| Frontend audit                                                | Zero findings; exit 0                                                                            |
+| Scoped source/history secret scan                             | No matches: 109 reachable Git blobs, 67 current files before review commit                       |
+| Docker/Podman                                                 | Neither command nor standard Windows executable path available                                   |
 
-## Commands
+27 API tests cover registration, normalization, role injection, password/token hashing, JWT invalid/expired/audience checks, profile/ADMIN permission, rotation/replay/expiry, two refresh/logout orderings, concurrent refresh, safe outages/readiness, audit actions, constraints/deletion, JSON errors and rate limits. Seven browser scenarios preserve original user/admin flows and verify expiry, offline/retry, transient refresh failure, keyboard/active navigation/44px targets at 320/390/768/1440px, and two-tab restoration.
 
-Follow README. Set NODE_ENV=test and TEST_DATABASE_URL to a dedicated local database ending in _test; run db:migrate and npm test from backend. Tests refuse other targets and delete test rows. Build backend/frontend, then run node scripts/verify-browser.mjs from root. Set PLAYWRIGHT_CHANNEL=msedge on Windows, or install Chromium. The runner starts/stops separate API/frontend ports 3001/5174 and creates no .env. It uses an explicit temporary Playwright config and shared test database; browser accounts stay only in that disposable database.
+The extra runner test starts an unrelated healthy service on port 3001 and requires a nonzero exit, zero mutations and no browser-suite start. The API now sends an IPC acknowledgement only on its actual listening event. HTTP readiness from a service that happens to own that port is insufficient.
 
-The clean source was exported from Git commit 09434ce into ignored .qa-clean, installed from lockfiles and tested without ignored runtime configuration. This verifies fresh source installation, not a public clone/account permission test. Backend runtime dependencies were regenerated explicitly with db:generate before build.
+## Failures encountered, not hidden
 
-## Problems encountered and corrected
+The first new collision regression failed: Express 5 invokes its provided listen callback on error, so the initial acknowledgement falsely reported startup success. That unsafe run attempted all seven browser launches; each failed before application execution because bundled Chromium was not installed. A subsequent collision attempt was cancelled at its 20-second test timeout while build/process startup was slow. The callback assumption was fixed using server.once('listening'), the completed build was confirmed, and the regression timeout was raised to 60 seconds. Its final run passed in 2.54 seconds. The normal browser suite then explicitly used installed Edge and passed all seven scenarios. These intermediate failures are not presented as passing application checks.
 
-The added outage test initially intercepted a root Prisma delegate while refresh uses a transaction client: one expected-500 assertion failed. It now intercepts the transaction boundary and verifies recovery. Including frontend test/config files exposed missing Node types; they were added explicitly. Windows harness imports initially used raw C: paths; conversion to file URLs fixed them. Vite workers require unsandboxed process execution here (EPERM in the restricted process sandbox). These failures are resolved; final passing counts above do not erase their history. NO_COLOR/FORCE_COLOR warnings are cosmetic.
+## Reproduction
 
-## Limitations
+Install both applications: frontend quality commands intentionally reuse the backend's supported ESLint/parser and Prettier. From backend set NODE_ENV=test and TEST_DATABASE_URL to a new local _test database, run db:generate, db:migrate, typecheck, build, lint, format:check and npm test. Then run npm run test:runner (requires the build and QA URL). From frontend run typecheck/build/lint/format:check. From root run scripts/verify-browser.mjs with the same QA URL and PLAYWRIGHT_CHANNEL=msedge, or install Chromium explicitly. The runner owns API/frontend on 3001/5174 and refuses an unrelated listener.
 
-CI configuration exists, but no remote run is possible without the explicitly forbidden push. Docker has not been built/run. No load, TLS deployment, recovery drill, full browser matrix, measured coverage target, independent penetration test or comprehensive accessibility audit was performed. The moderate advisories are not suppressed: full audit remains nonzero, while runtime audit is clean. See final-engineering-review.md and deployment.md.
+Existing installed dependencies were used today; no fresh npm ci/clean checkout was rerun. That was verified on Nov 10 and is labeled historical. API/browser tests use a real disposable database; browser routes simulate some network/401/500 cases. No full accessibility audit, independent penetration test, coverage percentage, load, backup/restore or production HTTPS test is claimed.
 
-Native restricted-role smoke also passed readiness, registration/login/profile, USER denial, logout and rejected renewal. Its disposable account was removed and the original development user count remained one. Negative privilege checks confirmed no superuser, schema CREATE or migration-table UPDATE, and passwordless runtime access was rejected. Migration credentials were absent from the runtime environment.
+The history scan checked known local JWT/database secrets, private-key/GitHub-token patterns and tracked/excluded paths. Static disposable CI credentials are test fixtures, not live secrets. This bounded scan does not prove absence of every possible credential type. No PDFs, runtime .env, local database, node_modules, dist or traces are being committed.
 
-QA cleanup: the disposable final-QA database and ignored clean-source copy were removed after verification. Development API/frontend and the password-protected local cluster were preserved for normal use.
+Review cleanup: the newly created arrowstack_readiness_20261113_test database was dropped after the checks. Development data was not reset. The local PostgreSQL cluster remains running for normal development. Reproduction requires creating a new disposable database.
