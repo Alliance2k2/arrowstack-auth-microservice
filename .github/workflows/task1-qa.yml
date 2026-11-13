@@ -38,7 +38,11 @@ jobs:
       - run: npm run format:check --prefix backend
       - run: npm run build --prefix backend
       - run: npm test --prefix backend
+      - run: npm run typecheck --prefix frontend
+      - run: npm run lint --prefix frontend
+      - run: npm run format:check --prefix frontend
       - run: npm run build --prefix frontend
+      - run: npm run test:runner --prefix backend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: node scripts/verify-browser.mjs

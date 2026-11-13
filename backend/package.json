@@ -16,7 +16,8 @@
     "admin:create": "node dist/provision-admin.js",
     "lint": "eslint src tests prisma.config.ts vitest.config.ts",
     "format": "prettier --write src tests prisma.config.ts vitest.config.ts",
-    "format:check": "prettier --check src tests prisma.config.ts vitest.config.ts"
+    "format:check": "prettier --check src tests prisma.config.ts vitest.config.ts",
+    "test:runner": "node --test ../scripts/verify-browser.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

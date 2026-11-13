@@ -40,28 +40,40 @@ const env = {
 const api = spawn(process.execPath, ['dist/server.js'], {
   cwd: join(root, 'backend'),
   env,
-  stdio: 'inherit',
+  stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   windowsHide: true,
-});
-let apiError;
-api.on('error', (error) => {
-  apiError = error;
 });
 let frontendServer;
 try {
-  let ready = false;
-  for (let i = 0; i < 100; i++) {
-    if (apiError || api.exitCode !== null)
-      throw new Error(
-        'Review API did not start; inspect port 3001 and database configuration',
+  // Only this child's IPC message proves that this run owns the API listener.
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => finish(new Error('Review API readiness timeout')),
+      15000,
+    );
+    const message = (value) => {
+      if (value?.type === 'ready' && value.port === 3001) finish();
+    };
+    const exited = () =>
+      finish(
+        new Error(
+          'Review API failed to start; port 3001 may already be occupied',
+        ),
       );
-    try {
-      ready = (await fetch('http://127.0.0.1:3001/api/v1/ready')).ok;
-    } catch {}
-    if (ready) break;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  if (!ready) throw new Error('Review API readiness timeout');
+    const finish = (error) => {
+      clearTimeout(timer);
+      api.off('message', message);
+      api.off('exit', exited);
+      api.off('error', finish);
+      if (error) reject(error);
+      else resolve();
+    };
+    api.on('message', message);
+    api.once('exit', exited);
+    api.once('error', finish);
+  });
+  const readiness = await fetch('http://127.0.0.1:3001/api/v1/ready');
+  if (!readiness.ok) throw new Error('Review database is not ready');
   frontendServer = await createServer({
     root: frontend,
     configFile: false,
