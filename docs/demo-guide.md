@@ -33,12 +33,12 @@ Development admin provisioning is in README. Explain request flow, hashing vs en
 
 ## Presentation plan (six to eight minutes)
 
-1. Minute 0?1: explain the problem, browser/API/database boundaries and Task 1 scope. Show architecture and the actual requirements comparison.
-2. Minute 1?3: demonstrate registration (201), wrong-password login (401), successful login (200), profile (200) and a USER calling ADMIN (403). Show status and safe identity fields only.
-3. Minute 3?4: reload to restore the refresh session, sign out (204) and reload to confirm the login screen. Explain that an already issued access JWT retains its short lifetime.
-4. Minute 4?5: sign in as the privately provisioned administrator and show the paginated account list. Explain why hiding a button is insufficient authorization.
-5. Minute 5?7: show actual 27 API, one runner regression and seven browser results from testing-20261119.md. Explain one concurrency test and why an unrelated port listener must be rejected.
-6. Final minute: show the successful hosted CI evidence and disclose unverified Docker execution; point to the exact reviewed commit. Show the exact published commit and identify any later local changes.
+1. Minute 0-1: explain the problem, browser/API/database boundaries and Task 1 scope. Show architecture and the actual requirements comparison.
+2. Minute 1-3: demonstrate registration (201), wrong-password login (401), successful login (200), profile (200) and a USER calling ADMIN (403). Show status and safe identity fields only.
+3. Minute 3-4: reload to restore the refresh session, sign out (204) and reload to confirm the login screen. Explain that an already issued access JWT retains its short lifetime.
+4. Minute 4-5: sign in as the privately provisioned administrator and show the paginated account list. Explain why hiding a button is insufficient authorization.
+5. Minute 5-7: show actual 27 API, one runner regression and seven browser results from testing-20261119.md. Explain one concurrency test and why an unrelated port listener must be rejected.
+6. Final minute: show the successful hosted CI evidence and show hosted Docker smoke results and disclose production limitations; point to the exact reviewed commit. Show the exact published commit and identify any later local changes.
 
 Before recording, follow README in separate Windows terminals and confirm readiness. Use disposable accounts and privately provision the development admin; do not display environment files, admin setup variables, cookies, request authorization headers or password managers. Stop recording before setup containing secrets. The automated outage/expiry cases use controlled test behavior; label them as tests rather than editing the development database to stage a demo. Recording is still pending.
 

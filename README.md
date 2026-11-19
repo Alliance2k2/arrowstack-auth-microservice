@@ -76,7 +76,7 @@ Install Chromium if needed using `npx playwright install chromium` from frontend
 
 ## Docker local demonstration
 
-Docker is unavailable here, so execution is unverified. Copy root .env.example to .env and replace all three placeholders with different random hex values:
+Docker build, startup, migration, Nginx/API smoke and shutdown passed on hosted Ubuntu CI. Docker is unavailable locally; see current test evidence. Copy root .env.example to .env and replace all three placeholders with different random hex values:
 
 ```powershell
 docker compose config --quiet
