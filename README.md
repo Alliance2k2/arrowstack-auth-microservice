@@ -1,5 +1,9 @@
 # Arrowstack Identity
 
+Publication authorized on 2026-11-19; see the [publication checkpoint](docs/publication-20261119.md) for current verification limits and the status of earlier reports.
+
+Latest audit: [2026-11-18 review](docs/submission-readiness-20261118.md), [current test evidence](docs/testing-20261118.md), [requirement comparison](docs/requirements-comparison-20261118.md). Earlier dated reports are historical; use the latest audit for current dependency findings and repository readiness.
+
 Task 1: Role-Based User Authentication & JWT Microservice. TypeScript/Express, PostgreSQL/Prisma, and a React demonstration. Task 2 is outside this repository.
 
 Implemented: validated USER registration, Argon2id passwords, JWT/profile, current-role ADMIN listing, absolute-expiry refresh families, rotation/replay detection, serialized logout/revocation, safe audit records, browser origin checks, and responsive UI. Read [test evidence](docs/testing.md), [engineering review](docs/final-engineering-review.md), and [submission checklist](docs/submission-checklist.md) for limits.

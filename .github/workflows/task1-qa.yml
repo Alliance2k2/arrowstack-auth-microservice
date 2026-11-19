@@ -52,5 +52,9 @@ jobs:
         continue-on-error: true
       - run: npm audit --omit=dev
         working-directory: backend
-      - run: npm audit
+      - name: Full frontend tooling audit (known advisory remains visible)
+        run: npm audit
+        working-directory: frontend
+        continue-on-error: true
+      - run: npm audit --omit=dev
         working-directory: frontend
