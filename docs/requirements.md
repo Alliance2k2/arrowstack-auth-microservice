@@ -1,3 +1,5 @@
+> Historical context: use [2026-11-19 readiness](submission-readiness-20261119.md), [testing](testing-20261119.md) and [requirements comparison](requirements-comparison-20261119.md) for current status.
+
 # Task 1 requirements: source authority and evidence
 
 Review date: 2026-11-13. Target: Role-Based User Authentication & JWT Microservice. Do not confuse the current dashboard assignment with the different scenarios in the generic handbook.

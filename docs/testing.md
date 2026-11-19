@@ -1,3 +1,5 @@
+> Historical context: use [2026-11-19 readiness](submission-readiness-20261119.md), [testing](testing-20261119.md) and [requirements comparison](requirements-comparison-20261119.md) for current status.
+
 # Verification evidence - 2026-11-13
 
 Reviewed local commit: 8e953f35cd1e6615e7f403c3f1dc094a971b1086. Fetched public GitHub main: a05c4b1143281bab8667a5db3792bd1893805ad8. Current code fixes: 12196af731263cee66cb8b86afd51da7a01ea05e, review/task1-readiness-20261113. Prior Nov 10 checks remain historical Git evidence, not claimed fresh clean installs today.

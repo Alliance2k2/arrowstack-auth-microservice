@@ -1,0 +1,13 @@
+2026-11-19T08:17:02.0281062Z found 0 vulnerabilities
+2026-11-19T08:17:02.8937773Z found 0 vulnerabilities
+2026-11-19T08:17:17.2654900Z  Test Files  3 passed (3)
+2026-11-19T08:17:17.2655692Z       Tests  27 passed (27)
+2026-11-19T08:21:59.6643527Z   7 passed (9.2s)
+2026-11-19T08:21:59.6947415Z ##[group]Run npm audit
+2026-11-19T08:21:59.9787768Z found 0 vulnerabilities
+2026-11-19T08:21:59.9880391Z ##[group]Run npm audit --omit=dev
+2026-11-19T08:22:00.2701509Z found 0 vulnerabilities
+2026-11-19T08:22:00.2780773Z ##[group]Run npm audit
+2026-11-19T08:22:00.5177836Z found 0 vulnerabilities
+2026-11-19T08:22:00.5258982Z ##[group]Run npm audit --omit=dev
+2026-11-19T08:22:00.7589023Z found 0 vulnerabilities

@@ -1,3 +1,5 @@
+> Current evidence: [2026-11-19 testing](testing-20261119.md) and [readiness](submission-readiness-20261119.md).
+
 # Demonstration and LinkedIn draft
 
 Use disposable accounts; hide passwords, tokens, cookies and environment values. These are expected outcomes, not fabricated evidence.
@@ -35,20 +37,11 @@ Development admin provisioning is in README. Explain request flow, hashing vs en
 2. Minute 1?3: demonstrate registration (201), wrong-password login (401), successful login (200), profile (200) and a USER calling ADMIN (403). Show status and safe identity fields only.
 3. Minute 3?4: reload to restore the refresh session, sign out (204) and reload to confirm the login screen. Explain that an already issued access JWT retains its short lifetime.
 4. Minute 4?5: sign in as the privately provisioned administrator and show the paginated account list. Explain why hiding a button is insufficient authorization.
-5. Minute 5?7: show actual 27 API, one runner regression and seven browser results from testing.md. Explain one concurrency test and why an unrelated port listener must be rejected.
-6. Final minute: disclose Docker/hosted CI and development audit limits; point to the exact reviewed commit. Do not imply that local changes already exist on public main.
+5. Minute 5?7: show actual 27 API, one runner regression and seven browser results from testing-20261119.md. Explain one concurrency test and why an unrelated port listener must be rejected.
+6. Final minute: show the successful hosted CI evidence and disclose unverified Docker execution; point to the exact reviewed commit. Show the exact published commit and identify any later local changes.
 
 Before recording, follow README in separate Windows terminals and confirm readiness. Use disposable accounts and privately provision the development admin; do not display environment files, admin setup variables, cookies, request authorization headers or password managers. Stop recording before setup containing secrets. The automated outage/expiry cases use controlled test behavior; label them as tests rather than editing the development database to stage a demo. Recording is still pending.
 
-## Unpublished LinkedIn draft
+## LinkedIn draft
 
-Project: Arrowstack Identity - a role-based authentication service for Arrowstack Full Stack Development Task 1.
-
-Problem: reliable identity and server-enforced access rather than hidden browser buttons. Stack: TypeScript, Node.js/Express, PostgreSQL/Prisma, Argon2id, JWT, React/Vite and OpenAPI. Features: registration/login/profile, USER/ADMIN, rotating refresh sessions, replay detection, logout and safe audit events.
-
-Engineering work includes a concurrency fix for overlapping refresh/logout, explicit session-expiry and outage handling, cross-tab refresh coordination, separate database privileges, and real PostgreSQL/browser tests. Local verification passed 27 API tests, one test-runner safety regression and seven Edge browser tests. Docker execution and hosted CI remain pending; four moderate development-only audit findings are disclosed.
-
-Learning topics to describe after understanding them: request flow, transactions/locks, authentication vs authorization, and why a build is not a security test.
-
-Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice
-Demo/video: add after recording. Tag the official dashboard-listed Arrowstack account; do not guess its handle. The repository is public, but the reviewed branch changes remain local until publication is approved. Verify the exact candidate commit before sharing this draft. Do not claim personal learning experiences you have not demonstrated. No post was published. Task 2/post two remain separate.
+Use [the current separate draft](linkedin-draft.md). It remains unpublished.

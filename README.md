@@ -1,8 +1,8 @@
 # Arrowstack Identity
 
-Publication authorized on 2026-11-19; see the [publication checkpoint](docs/publication-20261119.md) for current verification limits and the status of earlier reports.
+Current audit: [readiness report](docs/submission-readiness-20261119.md), [test evidence](docs/testing-20261119.md), [requirements matrix](docs/requirements-comparison-20261119.md). Both repositories were published with owner approval on 2026-11-19. The [publication checkpoint](docs/publication-20261119.md) preserves the earlier state.
 
-Latest audit: [2026-11-18 review](docs/submission-readiness-20261118.md), [current test evidence](docs/testing-20261118.md), [requirement comparison](docs/requirements-comparison-20261118.md). Earlier dated reports are historical; use the latest audit for current dependency findings and repository readiness.
+Earlier dated audit reports are historical; use the current report above.
 
 Task 1: Role-Based User Authentication & JWT Microservice. TypeScript/Express, PostgreSQL/Prisma, and a React demonstration. Task 2 is outside this repository.
 
@@ -89,6 +89,6 @@ Open http://127.0.0.1:8080 and verify registration/login. Stop with `docker comp
 
 ## Files and delivery
 
-backend/src is application source; backend/prisma contains schema/SQL; backend/tests contains API/concurrency/config checks; frontend/src and frontend/tests contain UI/browser checks; scripts/verify-browser.mjs supplies repeatable isolation; .github/workflows/task1-qa.yml supplies CI (not remotely executed yet). dist, node_modules, local database, runtime secrets and browser artifacts are ignored.
+backend/src is application source; backend/prisma contains schema/SQL; backend/tests contains API/concurrency/config checks; frontend/src and frontend/tests contain UI/browser checks; scripts/verify-browser.mjs supplies repeatable isolation; .github/workflows/task1-qa.yml supplies CI (see current readiness report for hosted results). dist, node_modules, local database, runtime secrets and browser artifacts are ignored.
 
-Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice . Readiness changes remain on local branch review/task1-readiness-20261113 until explicitly authorized for publication. Public main is older than the reviewed candidate. See [requirements and their sources](docs/requirements.md). No production-readiness or independent penetration-testing claim is made.
+Repository: https://github.com/Alliance2k2/arrowstack-auth-microservice . The reviewed candidate has been published to remote main; the local review branch preserves the development history. See [requirements and their sources](docs/requirements.md). No production-readiness or independent penetration-testing claim is made.
