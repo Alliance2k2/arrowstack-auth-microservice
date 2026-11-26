@@ -132,7 +132,7 @@ function App() {
     }
   }
   return (
-    <div className="shell">
+    <div className={`shell ${user ? 'signed-in' : 'signed-out'}`}>
       <header>
         <a
           href="#"
@@ -142,25 +142,54 @@ function App() {
           }}
           className="brand"
         >
-          A<span>Arrowstack Identity</span>
+          <span className="brand-mark" aria-hidden="true">
+            A<span>.</span>
+          </span>
+          <span>
+            arrowstack<span className="brand-product">IDENTITY</span>
+          </span>
         </a>
-        <span className="badge">Authentication service</span>
+        <span className="header-context">Your account, in one place</span>
+        <span className="badge">PROJECT 01</span>
       </header>
       <main>
         <aside>
-          <p className="eyebrow">FULL STACK / PROJECT 01</p>
+          <p className="eyebrow">YOUR IDENTITY. YOUR SPACE.</p>
           <h1>
-            A secure start.
-            <br />A clear identity.
+            A secure start. <br />A clear identity.
           </h1>
           <p>
-            Manage your session and explore access controlled by the
-            authentication API.
+            One place for your account, profile and access. Stay in control of
+            your next step.
           </p>
           <div className="principles">
-            <span>01 - Verified credentials</span>
-            <span>02 - Server-enforced roles</span>
-            <span>03 - Rotating sessions</span>
+            <div>
+              <span className="principle-icon" aria-hidden="true">
+                &#10003;
+              </span>
+              <span>
+                <strong>Your account</strong>
+                <small>A personal space, just for you.</small>
+              </span>
+            </div>
+            <div>
+              <span className="principle-icon" aria-hidden="true">
+                &#9671;
+              </span>
+              <span>
+                <strong>The right access</strong>
+                <small>Permissions follow your role.</small>
+              </span>
+            </div>
+            <div>
+              <span className="principle-icon" aria-hidden="true">
+                &#8635;
+              </span>
+              <span>
+                <strong>A session you control</strong>
+                <small>Sign out when you are finished.</small>
+              </span>
+            </div>
           </div>
         </aside>
         <section className="panel" aria-busy={busy}>
@@ -177,6 +206,9 @@ function App() {
           {busy && <p role="status">Working...</p>}
           {!user ? (
             <>
+              <div className="auth-icon" aria-hidden="true">
+                &#9671;
+              </div>
               <h2>
                 {page === 'register' ? 'Create your account' : 'Welcome back'}
               </h2>
@@ -275,16 +307,36 @@ function App() {
                   Sign out
                 </button>
               </nav>
-              <h2>
-                {page === 'admin'
-                  ? 'Administration'
-                  : page === 'profile'
-                    ? 'Your profile'
-                    : `Welcome, ${user.name}`}
-              </h2>
-              <p className="muted">
-                Signed in as <strong>{user.role}</strong>
-              </p>
+              <div className="account-banner">
+                <div className="avatar" aria-hidden="true">
+                  {user.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join('')
+                    .toUpperCase()}
+                </div>
+                <div>
+                  <p className="eyebrow">
+                    {page === 'profile'
+                      ? 'PERSONAL DETAILS'
+                      : page === 'admin'
+                        ? 'ACCOUNT DIRECTORY'
+                        : 'ACCOUNT OVERVIEW'}
+                  </p>
+                  <h2>
+                    {page === 'admin'
+                      ? 'Administration'
+                      : page === 'profile'
+                        ? 'Your profile'
+                        : `Welcome, ${user.name}`}
+                  </h2>
+                  <p className="muted role-line">
+                    Signed in as <strong>{user.role}</strong>
+                  </p>
+                </div>
+              </div>
               {page === 'admin' ? (
                 <>
                   <div className="table">
@@ -328,15 +380,23 @@ function App() {
                 </>
               ) : page === 'dashboard' ? (
                 <div className="overview">
-                  <p>You are signed in. Manage your account from here.</p>
+                  <p className="overview-intro">
+                    Everything you need to know about your account, at a glance.
+                  </p>
                   <dl className="account-summary">
-                    <div>
+                    <div className="summary-role">
+                      <span className="summary-icon" aria-hidden="true">
+                        &#9671;
+                      </span>
                       <dt>Account role</dt>
                       <dd>
                         {user.role === 'ADMIN' ? 'Administrator' : 'User'}
                       </dd>
                     </div>
-                    <div>
+                    <div className="summary-access">
+                      <span className="summary-icon" aria-hidden="true">
+                        &#8599;
+                      </span>
                       <dt>Access</dt>
                       <dd>
                         {user.role === 'ADMIN'
@@ -344,29 +404,63 @@ function App() {
                           : 'Your personal profile'}
                       </dd>
                     </div>
+                    <div className="summary-session">
+                      <span className="summary-icon" aria-hidden="true">
+                        &#10003;
+                      </span>
+                      <dt>Session</dt>
+                      <dd>Signed in</dd>
+                    </div>
                   </dl>
-                  <button disabled={busy} onClick={() => void showProfile()}>
-                    View your profile
-                  </button>
+                  <div className="profile-callout">
+                    <div>
+                      <h3>Make yourself at home.</h3>
+                      <p>
+                        Find your name, email and account details in your
+                        profile.
+                      </p>
+                    </div>
+                    <button disabled={busy} onClick={() => void showProfile()}>
+                      View your profile
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <dl>
-                  <dt>Name</dt>
-                  <dd>{user.name}</dd>
-                  <dt>Email</dt>
-                  <dd>{user.email}</dd>
-                  <dt>Account ID</dt>
-                  <dd>{user.id}</dd>
-                </dl>
+                <div className="profile-details">
+                  <div className="details-heading">
+                    <h3>Personal information</h3>
+                    <span>ACCOUNT DETAILS</span>
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>Name</dt>
+                      <dd>{user.name}</dd>
+                    </div>
+                    <div>
+                      <dt>Email</dt>
+                      <dd>{user.email}</dd>
+                    </div>
+                    <div>
+                      <dt>Account ID</dt>
+                      <dd className="account-id">{user.id}</dd>
+                    </div>
+                  </dl>
+                </div>
               )}
               <p className="session-note">
-                Sign out when using a shared device.
+                <span aria-hidden="true">&#9671;</span> Sign out when using a
+                shared device.
               </p>
             </>
           )}
         </section>
       </main>
-      <footer>Arrowstack internship | Project demonstration</footer>
+      <footer>
+        <span>
+          arrowstack <span className="footer-divider">/</span> Identity
+        </span>
+        <span>A secure start. A clear identity.</span>
+      </footer>
     </div>
   );
 }
