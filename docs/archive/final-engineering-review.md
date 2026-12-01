@@ -1,3 +1,5 @@
+> Historical record. Results below apply only to the stated date and commit. See [current submission readiness](../submission-readiness.md) and [verification instructions](../testing.md).
+
 # Final engineering review ? 2026-11-13
 
 ## Decision and scope
@@ -8,7 +10,7 @@ Reviewed local baseline: `8e953f35cd1e6615e7f403c3f1dc094a971b1086`. Fetched pub
 
 ## Requirement-to-evidence matrix
 
-Read [requirements.md](requirements.md) for the actual source register and conflicts. The supplied offer, general handbook and dashboard differ: the handbook says three projects with different scenarios; the offer/dashboard indicate two assigned tasks. The dashboard identifies Task 1 authentication and Task 2 task management. No standalone detailed official authentication rubric was found. Do not silently combine these into an invented official specification.
+Read [requirements.md](../requirements.md) for the actual source register and conflicts. The supplied offer, general handbook and dashboard differ: the handbook says three projects with different scenarios; the offer/dashboard indicate two assigned tasks. The dashboard identifies Task 1 authentication and Task 2 task management. No standalone detailed official authentication rubric was found. Do not silently combine these into an invented official specification.
 
 | Requirement and authority                                                                                                        | Evidence                                                                         | Current status                                                                |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -63,6 +65,6 @@ Docker images, Compose service startup, health, real container browser flows and
 2. Run deployment.md's Docker checklist on an enabled machine and retain actual build, readiness and browser evidence; revisit the development-only audit chain.
 3. Perform the demo in your own words, record real outcomes without credentials, confirm the dashboard's conflicting project count, review the LinkedIn draft and submit only after approval.
 
-For beginner explanations of the startup fix, verification layers and source authority, read [learning-guide.md](learning-guide.md). The full internship is not complete merely because Task 1's local flows pass.
+For beginner explanations of the startup fix, verification layers and source authority, read [learning-guide.md](../learning-guide.md). The full internship is not complete merely because Task 1's local flows pass.
 
 Review cleanup: the newly created arrowstack_readiness_20261113_test database was dropped after the checks. Development data was not reset. The local PostgreSQL cluster remains running for normal development. Reproduction requires creating a new disposable database.

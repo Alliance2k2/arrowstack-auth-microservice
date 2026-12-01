@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl)
   throw new Error(
@@ -251,6 +252,17 @@ test('responsive account views and keyboard form controls remain usable', async 
         nodes.map((node) => node.getBoundingClientRect().height),
       );
     expect(heights.every((height) => height >= 44)).toBe(true);
+    if (width === 390 || width === 1440) {
+      await page.screenshot({
+        path: fileURLToPath(
+          new URL(
+            `../../docs/evidence/auth-overview-${width === 390 ? 'mobile' : 'desktop'}.png`,
+            import.meta.url,
+          ),
+        ),
+        fullPage: true,
+      });
+    }
   }
   await page.getByRole('button', { name: 'View your profile' }).click();
   await expect(page.getByText('Account ID', { exact: true })).toBeVisible();

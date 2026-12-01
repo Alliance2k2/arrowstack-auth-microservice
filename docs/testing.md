@@ -1,44 +1,60 @@
-> Historical context: use [2026-11-19 readiness](submission-readiness-20261119.md), [testing](testing-20261119.md) and [requirements comparison](requirements-comparison-20261119.md) for current status.
+# Verification guide
 
-# Verification evidence - 2026-11-13
+Use [current readiness](submission-readiness.md) for the latest observed results and [dated evidence](evidence/20261201/README.md) for logs. Historical reports are under [archive](archive/README.md).
 
-Reviewed local commit: 8e953f35cd1e6615e7f403c3f1dc094a971b1086. Fetched public GitHub main: a05c4b1143281bab8667a5db3792bd1893805ad8. Current code fixes: 12196af731263cee66cb8b86afd51da7a01ea05e, review/task1-readiness-20261113. Prior Nov 10 checks remain historical Git evidence, not claimed fresh clean installs today.
+## Quality checks
 
-Environment: Windows, Node 24.20.0, npm 11.19.0, PostgreSQL 18, installed Edge. A new arrowstack_readiness_20261113_test database was created; no existing development database was reset. The local cluster required startup/recovery after being stopped; no repair/reset was attempted. Destructive suites target only the new local _test database.
+Install both applications with `npm ci --prefix backend` and `npm ci --prefix frontend`. Frontend lint and formatting reuse backend tooling. Run from repository root:
 
-## Current checks actually executed
+```powershell
+npm run typecheck --prefix backend
+npm run lint --prefix backend
+npm run format:check --prefix backend
+npm run build --prefix backend
+npm run typecheck --prefix frontend
+npm run lint --prefix frontend
+npm run format:check --prefix frontend
+npm run build --prefix frontend
+```
 
-| Check                                                         | Outcome                                                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Prisma client generation                                      | Passed                                                                                           |
-| Committed initial migration on empty review database          | Passed                                                                                           |
-| Backend typecheck (source/tests), build, ESLint, Prettier     | Passed                                                                                           |
-| Backend Vitest/Supertest                                      | 27 passed, 0 failed/skipped; three files, final committed-code rerun 11.61s (initial run 42.16s) |
-| Frontend explicit typecheck, production build, lint, Prettier | Passed                                                                                           |
-| New Node runner collision regression, final run               | 1 passed, 0 failed/cancelled/skipped; 2.54s                                                      |
-| Playwright normal run in Edge                                 | 7 passed, 0 failed; 41.2s                                                                        |
-| Shared runner/workflow formatting                             | Passed                                                                                           |
-| Compose/workflow YAML                                         | Parsed; no runtime/hosted claim                                                                  |
-| Full backend audit                                            | Four moderate dev-tool entries, zero high/critical; exit 1                                       |
-| Backend runtime-only audit                                    | Zero findings; exit 0                                                                            |
-| Frontend audit                                                | Zero findings; exit 0                                                                            |
-| Scoped source/history secret scan                             | No matches: 109 reachable Git blobs, 67 current files before review commit                       |
-| Docker/Podman                                                 | Neither command nor standard Windows executable path available                                   |
+## PostgreSQL and browser regression tests
 
-27 API tests cover registration, normalization, role injection, password/token hashing, JWT invalid/expired/audience checks, profile/ADMIN permission, rotation/replay/expiry, two refresh/logout orderings, concurrent refresh, safe outages/readiness, audit actions, constraints/deletion, JSON errors and rate limits. Seven browser scenarios preserve original user/admin flows and verify expiry, offline/retry, transient refresh failure, keyboard/active navigation/44px targets at 320/390/768/1440px, and two-tab restoration.
+Create a new disposable local database ending in `_test`. These tests delete application records. Never point them at development or shared data. Migrate as its owner using `NODE_ENV=test` and `TEST_DATABASE_URL`. After migration, grant a restricted runtime role CRUD on the application tables using the deployment guide; it needs no access to `_prisma_migrations`. Migration status and schema comparison run with the owner URL.
 
-The extra runner test starts an unrelated healthy service on port 3001 and requires a nonzero exit, zero mutations and no browser-suite start. The API now sends an IPC acknowledgement only on its actual listening event. HTTP readiness from a service that happens to own that port is insufficient.
+```powershell
+# Set TEST_DATABASE_URL privately to the disposable database owner's URL first.
+$env:NODE_ENV = 'test'
+npm run db:generate --prefix backend
+npm run db:migrate --prefix backend
+cd backend
+npx --no-install prisma migrate status
+npx --no-install prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+cd ..
+# Change TEST_DATABASE_URL privately to the restricted QA runtime URL.
+npm run build --prefix backend
+npm test --prefix backend
+npm run test:runner --prefix backend
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+node scripts/verify-browser.mjs
+```
 
-## Failures encountered, not hidden
+For Chromium, omit `PLAYWRIGHT_CHANNEL` and run `npx playwright install chromium` in `frontend` first. The runner starts its own API/UI on 3001/5174, verifies the API child's identity, and shuts down its servers. Development ports 3000/5173 are left alone. Remove test environment variables afterward. Windows sandbox process restrictions can cause `spawn EPERM`; run in a terminal allowed to launch Node/Edge processes.
 
-The first new collision regression failed: Express 5 invokes its provided listen callback on error, so the initial acknowledgement falsely reported startup success. That unsafe run attempted all seven browser launches; each failed before application execution because bundled Chromium was not installed. A subsequent collision attempt was cancelled at its 20-second test timeout while build/process startup was slow. The callback assumption was fixed using server.once('listening'), the completed build was confirmed, and the regression timeout was raised to 60 seconds. Its final run passed in 2.54 seconds. The normal browser suite then explicitly used installed Edge and passed all seven scenarios. These intermediate failures are not presented as passing application checks.
+## Dependency security
 
-## Reproduction
+Run all four commands, even when one reports a vulnerability:
 
-Install both applications: frontend quality commands intentionally reuse the backend's supported ESLint/parser and Prettier. From backend set NODE_ENV=test and TEST_DATABASE_URL to a new local _test database, run db:generate, db:migrate, typecheck, build, lint, format:check and npm test. Then run npm run test:runner (requires the build and QA URL). From frontend run typecheck/build/lint/format:check. From root run scripts/verify-browser.mjs with the same QA URL and PLAYWRIGHT_CHANNEL=msedge, or install Chromium explicitly. The runner owns API/frontend on 3001/5174 and refuses an unrelated listener.
+```powershell
+npm audit --include=dev --prefix backend
+npm audit --omit=dev --prefix backend
+npm audit --include=dev --prefix frontend
+npm audit --omit=dev --prefix frontend
+```
 
-Existing installed dependencies were used today; no fresh npm ci/clean checkout was rerun. That was verified on Nov 10 and is labeled historical. API/browser tests use a real disposable database; browser routes simulate some network/401/500 cases. No full accessibility audit, independent penetration test, coverage percentage, load, backup/restore or production HTTPS test is claimed.
+Both full and production gates remain blocking in CI. Explicit step conditions let later audits execute after an earlier failure. `--omit=dev` can still include Prisma's optional peer dependency chain; do not assume an advisory affects development only. See the security evidence for resolved versions and dependency paths.
 
-The history scan checked known local JWT/database secrets, private-key/GitHub-token patterns and tracked/excluded paths. Static disposable CI credentials are test fixtures, not live secrets. This bounded scan does not prove absence of every possible credential type. No PDFs, runtime .env, local database, node_modules, dist or traces are being committed.
+## Docker and CI
 
-Review cleanup: the newly created arrowstack_readiness_20261113_test database was dropped after the checks. Development data was not reset. The local PostgreSQL cluster remains running for normal development. Reproduction requires creating a new disposable database.
+On a Docker-enabled host, follow [deployment.md](deployment.md), then run `docker compose config --quiet`, `docker compose up --build -d --wait --wait-timeout 180` and `node scripts/verify-compose.mjs`. Finish with `docker compose down`. Use a separate Compose project and disposable credentials/volume for QA; never delete a development volume.
+
+The GitHub workflow repeats installation, migration, quality, API, browser and security checks, plus a separate fresh-stack container smoke job. Docker is unavailable on this workstation. New container and hosted CI results require publication approval; earlier successful container jobs are baseline evidence only.

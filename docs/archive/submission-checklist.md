@@ -1,8 +1,10 @@
+> Historical record. Results below apply only to the stated date and commit. See [current submission readiness](../submission-readiness.md) and [verification instructions](../testing.md).
+
 > Historical 2026-11-13 checklist. Current status is in [2026-11-18 readiness review](submission-readiness-20261118.md); dependency counts below are historical.
 
 # Submission checklist ? verified 2026-11-13
 
-Evidence: [final review](final-engineering-review.md), [requirements](requirements.md), [test results](testing.md). Local branch: `review/task1-readiness-20261113`; source checks cover `12196af731263cee66cb8b86afd51da7a01ea05e`.
+Evidence: [final review](final-engineering-review.md), [requirements](../requirements.md), [test results](testing.md). Local branch: `review/task1-readiness-20261113`; source checks cover `12196af731263cee66cb8b86afd51da7a01ea05e`.
 
 ## Verified locally
 

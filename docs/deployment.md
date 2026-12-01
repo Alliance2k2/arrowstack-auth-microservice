@@ -1,4 +1,4 @@
-> Current container verification: [2026-11-19 test evidence](testing-20261119.md). Hosted fresh-stack build, migration, smoke and shutdown checks pass.
+> Current verification status: [readiness report](submission-readiness.md) and [security/test evidence](evidence/20261201/README.md).
 
 # Operation and deployment preparation
 
@@ -32,7 +32,7 @@ HOST defaults to loopback. Production requires HTTPS WEB_ORIGIN and a password-b
 
 ## Docker - verified in hosted CI
 
-Fresh-stack build/start/smoke/shutdown passed on hosted Ubuntu CI; see container-evidence-20261119.txt and current testing report. Docker is unavailable locally. On a Docker-enabled host:
+Earlier hosted fresh-stack checks passed; see [historical container evidence](archive/container-evidence-20261119.txt). Docker is unavailable locally. The current candidate needs a new hosted container run after approved publication. On a Docker-enabled host:
 
 1. Copy root .env.example to .env; set different random hex POSTGRES_PASSWORD, APP_DB_PASSWORD and JWT_SECRET.
 2. Run `docker compose config --quiet` without printing resolved secrets.
@@ -42,8 +42,12 @@ Fresh-stack build/start/smoke/shutdown passed on hosted Ubuntu CI; see container
 6. Exercise registration/login/profile, USER denial, renewal, admin listing, logout and errors through the proxy.
 7. Run `docker compose down` and verify shutdown. Do not use -v unless intentionally deleting all database data.
 
-A new volume bootstrap creates a restricted role. A separate migration job applies SQL and grants application-table access; runtime image omits dev tools and migration credentials. Existing volumes do not rerun bootstrap: manually provision compatible roles/grants; never delete data to fix credentials. Changing .env does not rotate existing database passwords.
+A new volume bootstrap creates a restricted role. A separate migration job applies SQL and grants application-table access; runtime image installs with `--omit=dev` and does not receive migration credentials (Prisma may remain through its optional peer dependency). Existing volumes do not rerun bootstrap: manually provision compatible roles/grants; never delete data to fix credentials. Changing .env does not rotate existing database passwords.
 
 Only frontend port 8080 is published on loopback; Compose is local HTTP/development only. Production still needs HTTPS termination, production environment, controlled migration, network restrictions, reviewed images, shared limits/trusted proxy settings, monitoring, backups and tested restores. No production infrastructure or public deployment was created.
 
 For a container-only administrator demo, privately set host ADMIN_EMAIL and ADMIN_PASSWORD, then run `docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD backend npm run admin:create`. Do not place password values in the command or recording. Remove the host variables afterward. The container administrator-provisioning command itself was not exercised by the smoke suite; administrator authorization is covered by native/hosted API and browser tests.
+
+## Development administrator
+
+Build the backend. In its private terminal, with NODE_ENV=development, set ADMIN_EMAIL and ADMIN_PASSWORD to a new email and a unique password of at least 16 characters. Run `npm run admin:create` from backend, then remove both environment variables. Provisioning refuses production and duplicate accounts; no default administrator exists. Do not expose credentials in recordings or Git.

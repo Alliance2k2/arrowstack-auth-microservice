@@ -1,0 +1,225 @@
+Transcript normalized from Windows PowerShell mixed UTF-8/UTF-16 output; native exit codes are recorded separately.
+
+Verification date: 2026-12-01
+Node 24.20.0 / npm 11.19.0 / Windows / PostgreSQL 18.6 / Edge
+
+CHECK: Clean frontend install
+
+added 29 packages, and audited 30 packages in 26s
+
+8 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+CHECK: Prisma client generation
+
+> arrowstack-auth-backend@0.1.0 db:generate
+> prisma generate
+
+npm.cmd : Loaded Prisma config from prisma.config.ts.
+At C:\Users\dell\Desktop\Fullstack_project\.release-review\verify.ps1:27 char:38
++ ... sma client generation' { & npm.cmd run db:generate --prefix backend }
++                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+Prisma schema loaded from prisma\schema.prisma.
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.36                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i -g prisma@latest                               │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+✔ Generated Prisma Client (v7.10.1) to .\node_modules\@prisma\client in 346ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+
+
+CHECK: Fresh PostgreSQL migrations
+
+> arrowstack-auth-backend@0.1.0 db:migrate
+> prisma migrate deploy
+
+npm.cmd : Loaded Prisma config from prisma.config.ts.
+At C:\Users\dell\Desktop\Fullstack_project\.release-review\verify.ps1:28 char:41
++ ...  PostgreSQL migrations' { & npm.cmd run db:migrate --prefix backend }
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "auth_release_20261201_test", schema "public" at "127.0.0.1:55441"
+
+1 migration found in prisma/migrations
+
+Applying migration `202611090001_initial`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 202611090001_initial/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+CHECK: Migration status
+npx.cmd : Loaded Prisma config from prisma.config.ts.
+At C:\Users\dell\Desktop\Fullstack_project\.release-review\verify.ps1:31 char:32
++ ... k 'Migration status' { & npx.cmd --no-install prisma migrate status }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "auth_release_20261201_test", schema "public" at "127.0.0.1:55441"
+
+1 migration found in prisma/migrations
+
+Database schema is up to date!
+
+CHECK: Prisma schema drift
+npx.cmd : Loaded Prisma config from prisma.config.ts.
+At C:\Users\dell\Desktop\Fullstack_project\.release-review\verify.ps1:32 char:35
++ ... ma drift' { & npx.cmd --no-install prisma migrate diff --from-config- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+No difference detected.
+
+
+CHECK: Restricted QA runtime grants
+GRANT
+GRANT
+GRANT
+    rolname    | rolsuper | rolcreatedb | rolcreaterole
+---------------+----------+-------------+---------------
+ audit_runtime | f        | f           | f
+(1 row)
+
+
+CHECK: Backend TypeScript checks
+
+> arrowstack-auth-backend@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.tests.json
+
+
+CHECK: Backend lint
+
+> arrowstack-auth-backend@0.1.0 lint
+> eslint src tests prisma.config.ts vitest.config.ts
+
+
+CHECK: Backend formatting
+
+> arrowstack-auth-backend@0.1.0 format:check
+> prettier --check src tests prisma.config.ts vitest.config.ts
+
+Checking formatting...
+All matched files use Prettier code style!
+
+CHECK: Backend build
+
+> arrowstack-auth-backend@0.1.0 build
+> tsc
+
+
+CHECK: Backend integration/configuration/concurrency tests
+
+> arrowstack-auth-backend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 C:/Users/dell/Desktop/Fullstack_project/arrowstack-auth-microservice/backend
+
+
+ Test Files  3 passed (3)
+      Tests  27 passed (27)
+   Start at  16:18:07
+   Duration  22.05s (tests 66%, import 30%, transform 3%)
+
+
+CHECK: Frontend TypeScript checks
+
+> arrowstack-auth-demo@0.1.0 typecheck
+> tsc --noEmit
+
+
+CHECK: Frontend lint
+
+> arrowstack-auth-demo@0.1.0 lint
+> node ../scripts/check-frontend.mjs
+
+
+CHECK: Frontend formatting
+
+> arrowstack-auth-demo@0.1.0 format:check
+> node ../backend/node_modules/prettier/bin/prettier.cjs --check src tests vite.config.ts playwright.config.ts tsconfig.json package.json
+
+Checking formatting...
+All matched files use Prettier code style!
+
+CHECK: Frontend production build
+
+> arrowstack-auth-demo@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.3.7 building client environment for production...
+transforming...
+✓ 16 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.36 kB │ gzip:   0.26 kB
+dist/assets/index-8b66fvK7.css   11.78 kB │ gzip:   3.44 kB
+dist/assets/index-CrHX5ihW.js   444.80 kB │ gzip: 133.61 kB
+
+✓ built in 780ms
+
+CHECK: Browser runner isolation guard
+
+> arrowstack-auth-backend@0.1.0 test:runner
+> node --test ../scripts/verify-browser.test.mjs
+
+✔ browser runner refuses an unrelated healthy API before issuing mutations (3981.0251ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4319.8404
+
+CHECK: Edge browser workflow
+Authentication API listening on port 3001
+
+Running 7 tests using 1 worker
+
+node.exe : (node:28580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\dell\Desktop\Fullstack_project\.release-review\verify.ps1:52 char:35
++ ... eck 'Edge browser workflow' { & node.exe scripts/verify-browser.mjs }
++                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:28580) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\auth.spec.ts:16:1 › register, login, restore session, profile, USER restriction and logout (20.9s)
+  ok 2 tests\auth.spec.ts:70:1 › development-provisioned administrator can list accounts (16.7s)
+  ok 3 tests\auth.spec.ts:136:1 › unrecoverable session expiry clears account UI and returns to login (18.6s)
+  ok 4 tests\auth.spec.ts:163:1 › initial offline state is explained and profile requests recover after an outage (13.1s)
+  ok 5 tests\auth.spec.ts:189:1 › transient refresh failure preserves cookie and permits retry (5.7s)
+  ok 6 tests\auth.spec.ts:224:1 › responsive account views and keyboard form controls remain usable (10.7s)
+  ok 7 tests\auth.spec.ts:274:1 › two tabs restore a shared cookie without refresh replay logout (7.9s)
+
+  7 passed (2.0m)

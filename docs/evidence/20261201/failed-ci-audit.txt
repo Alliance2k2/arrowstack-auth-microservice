@@ -1,0 +1,33 @@
+Source: https://github.com/Alliance2k2/arrowstack-auth-microservice/actions/runs/46648832074
+Retrieved: 2026-12-01
+Excerpt: failed Full backend dependency audit (timestamps preserved)
+
+2026-12-01T12:44:01.8263397Z # npm audit report
+2026-12-01T12:44:01.8263610Z
+2026-12-01T12:44:01.8263753Z cross-spawn  7.0.0 - 7.0.6
+2026-12-01T12:44:01.8264080Z Severity: critical
+2026-12-01T12:44:01.8264837Z cross-spawn: Command injection on Windows when spawning batch files - https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+2026-12-01T12:44:01.8265542Z fix available via `npm audit fix`
+2026-12-01T12:44:01.8266101Z node_modules/cross-spawn
+2026-12-01T12:44:01.8266277Z
+2026-12-01T12:44:01.8266377Z effect  <=3.22.0
+2026-12-01T12:44:01.8266620Z Severity: high
+2026-12-01T12:44:01.8267321Z Effect: ReDoS in Schema.TemplateLiteral compiled regex - https://github.com/advisories/GHSA-7589-6fvf-x4pw
+2026-12-01T12:44:01.8267996Z fix available via `npm audit fix --force`
+2026-12-01T12:44:01.8268444Z Will install prisma@6.12.0, which is a breaking change
+2026-12-01T12:44:01.8268820Z node_modules/effect
+2026-12-01T12:44:01.8269113Z   @prisma/config  >=6.13.0-dev.1
+2026-12-01T12:44:01.8269455Z   Depends on vulnerable versions of effect
+2026-12-01T12:44:01.8269815Z   node_modules/@prisma/config
+2026-12-01T12:44:01.8270097Z     prisma  >=6.13.0-dev.1
+2026-12-01T12:44:01.8270696Z     Depends on vulnerable versions of @prisma/config
+2026-12-01T12:44:01.8271273Z     node_modules/prisma
+2026-12-01T12:44:01.8271540Z
+2026-12-01T12:44:01.8271847Z 4 vulnerabilities (3 high, 1 critical)
+2026-12-01T12:44:01.8272073Z
+2026-12-01T12:44:01.8272301Z To address issues that do not require attention, run:
+2026-12-01T12:44:01.8272673Z   npm audit fix
+2026-12-01T12:44:01.8272808Z
+2026-12-01T12:44:01.8273062Z To address all issues (including breaking changes), run:
+2026-12-01T12:44:01.8273434Z   npm audit fix --force
+2026-12-01T12:44:01.8615977Z ##[error]Process completed with exit code 1.

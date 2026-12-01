@@ -9,7 +9,7 @@ The strongest lesson: hiding an admin button cannot enforce authorization. Serve
 Source: https://github.com/Alliance2k2/arrowstack-auth-microservice
 Demo: [add recording link after owner review]
 
-The reviewed source is published. See the current test evidence for hosted CI status. Fresh-stack Docker verification passed in hosted CI; this remains an internship demonstration, not a production security certification.
+See the [current readiness report](submission-readiness.md) for publication, test and CI status. This is an internship demonstration.
 
 #Arrowstack #FullStackDevelopment #TypeScript #PostgreSQL #SoftwareTesting
 
