@@ -1,5 +1,3 @@
-> Current verification status: [readiness report](submission-readiness.md) and [security/test evidence](evidence/20261201/README.md).
-
 # Operation and deployment preparation
 
 ## Native roles
@@ -26,13 +24,11 @@ Do not grant superuser, schema CREATE, or migration-table access to runtime. Fut
 
 backend/.env contains runtime DATABASE_URL, random JWT_SECRET, NODE_ENV, HOST, PORT, WEB_ORIGIN. backend/.env.migration contains MIGRATION_DATABASE_URL, loaded explicitly for CLI only. Both are ignored; neither belongs in the browser or Git. See README for startup/install commands. Remove DOTENV_CONFIG_PATH after migration before starting the API. Never reset an existing database.
 
-The owner's existing .local-postgres cluster is on loopback port 55439. In root, PostgreSQL 18 pg_ctl.exe with -D .local-postgres status/start/stop manages it. Final QA preserved data, enabled SCRAM, and restricted runtime. Ignored .pre-qa backups and .local-postgres/qa-admin.json are private local recovery material, not submission files. Fresh clones need their own PostgreSQL setup.
-
 HOST defaults to loopback. Production requires HTTPS WEB_ORIGIN and a password-bearing database URL; production enables Secure cookies. Validate server authentication/proxy/network rules too. /health is liveness; /ready returns 503 on SQL failure. SIGINT/SIGTERM closes listener/Prisma with a ten-second bound.
 
-## Docker - verified in hosted CI
+## Docker
 
-Earlier hosted fresh-stack checks passed; see [historical container evidence](archive/container-evidence-20261119.txt). Docker is unavailable locally. The current candidate needs a new hosted container run after approved publication. On a Docker-enabled host:
+On a Docker-enabled host:
 
 1. Copy root .env.example to .env; set different random hex POSTGRES_PASSWORD, APP_DB_PASSWORD and JWT_SECRET.
 2. Run `docker compose config --quiet` without printing resolved secrets.

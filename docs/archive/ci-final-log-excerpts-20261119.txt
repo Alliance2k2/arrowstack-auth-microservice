@@ -1,9 +1,0 @@
-2026-11-19T08:26:57.5733161Z found 0 vulnerabilities
-2026-11-19T08:26:58.5630070Z found 0 vulnerabilities
-2026-11-19T08:27:15.9141852Z  Test Files  3 passed (3)
-2026-11-19T08:27:15.9143004Z       Tests  27 passed (27)
-2026-11-19T08:27:51.4452136Z   7 passed (6.5s)
-2026-11-19T08:27:51.9287444Z found 0 vulnerabilities
-2026-11-19T08:27:52.3342732Z found 0 vulnerabilities
-2026-11-19T08:27:52.6726595Z found 0 vulnerabilities
-2026-11-19T08:27:53.0238414Z found 0 vulnerabilities
